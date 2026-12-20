@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Host — Poranjae</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600;700&family=Urbanist:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/site.css">
+</head>
+<body>
+  <div class="bg" id="bg"></div>
+  <div class="page">
+    <main class="frame inner">
+      <div class="inner__head"><h1>Host</h1><p>Reservations, payments and closed dates.</p></div>
+
+      <form class="card lookup" id="gate" novalidate>
+        <h2 class="section-title">Host sign-in</h2>
+        <p class="section-sub">Enter the host passcode from js/config.js.</p>
+        <div class="field"><label for="pass">Passcode</label><input id="pass" type="password" autocomplete="current-password"><span class="error"></span></div>
+        <div class="step-actions" style="justify-content:flex-end"><button class="btn btn--md">Enter</button></div>
+      </form>
+
+      <div id="app" hidden>
+        <div class="toolbar">
+          <div class="seg" id="house-seg"></div>
+          <div style="display:flex;gap:10px;flex-wrap:wrap">
+            <button class="mini-btn" id="csv" type="button">Export CSV</button>
+            <button class="mini-btn" id="sample" type="button">Add sample bookings</button>
+            <button class="mini-btn" id="logout" type="button">Sign out</button>
+          </div>
+        </div>
+        <div class="stats" id="stats"></div>
+        <div class="host-grid">
+          <section class="card host-card">
+            <div class="toolbar">
+              <h2 class="section-title" style="font-size:32px;margin:0">Reservations</h2>
+              <div class="seg" id="filter-seg">
+                <button type="button" data-f="upcoming" aria-pressed="true">Upcoming</button>
+                <button type="button" data-f="past" aria-pressed="false">Past</button>
+                <button type="button" data-f="cancelled" aria-pressed="false">Cancelled</button>
+                <button type="button" data-f="all" aria-pressed="false">All</button>
+              </div>
+            </div>
+            <div id="host-flash"></div>
+            <div class="table-wrap"><table class="res-table" id="table"></table></div>
+          </section>
+          <aside class="card host-card host-blocks">
+            <div>
+              <h2 class="section-title" style="font-size:32px">Close dates</h2>
+              <p class="section-sub">Tap nights to close or reopen them — for maintenance, personal use or bookings taken elsewhere. Closed nights can't be booked online. Existing bookings are not affected.</p>
+              <div class="step-actions" style="justify-content:flex-start;margin-top:20px"><button class="btn btn--sm" type="button" id="block-save">Save closed dates</button><button class="mini-btn" type="button" id="block-reset">Undo changes</button></div>
+            </div>
+            <div id="block-cal"></div>
+          </aside>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script src="js/config.js"></script>
+  <script src="js/core.js"></script>
+  <script src="js/calendar.js"></script>
+  <script src="js/payment.js"></script>
+  <script src="js/host.js"></script>
+</body>
+</html>

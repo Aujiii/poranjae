@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>About — Poranjae</title>
+  <meta name="description" content="The story of Poranjae: a 1934 hanok in Jongno, Seoul, restored in 2026 with traditional methods and materials.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600;700&family=Urbanist:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/site.css">
+</head>
+<body>
+  <div class="bg" id="bg"></div>
+  <div class="page">
+    <header class="about-hero frame">
+      <span class="eyebrow" style="color:rgba(255,255,255,.75)">Jongno, Seoul · Since 1934</span>
+      <h1 style="margin-top:14px">Our Story</h1>
+      <p>A house that has watched Seoul change for almost a century, restored by hand so it can welcome guests for the next one.</p>
+    </header>
+
+    <main class="about-body">
+      <div class="frame">
+
+        <section class="about-section">
+          <div><span class="eyebrow">The house</span><h2>Built in 1934. Restored in 2026.</h2></div>
+          <div class="prose">
+            <p>Poranjae began as a family home in the alleys of Jongno, the old heart of Seoul, built with the timber frame, tiled roof and paper-screened doors that define the hanok.</p>
+            <p>In 2026 we restored it with care and love, working with craftspeople who use traditional methods and materials, keeping what could be kept, and remaking what couldn't the way it was first made. Quiet modern comforts sit inside the old frame, never in front of it.</p>
+          </div>
+        </section>
+
+        <section class="about-section">
+          <div><span class="eyebrow">Timeline</span><h2>Almost a century in one courtyard</h2></div>
+          <ol class="timeline">
+            <li><span class="year">1934</span><div><h3>The house is raised</h3><p>A timber-framed hanok is built in Jongno, around a small open courtyard.</p></div></li>
+            <li><span class="year">2026</span><div><h3>Restoration</h3><p>The frame, roof, walls and floors are restored using traditional techniques, and the house opens to guests as Poranjae 34.</p></div></li>
+            <li><span class="year">Next</span><div><h3>Poranjae 36</h3><p>The house next door is being restored now. A new chapter is taking shape.</p></div></li>
+          </ol>
+        </section>
+
+        <section class="about-section">
+          <div><span class="eyebrow">Craft</span><h2>Traditional methods, honest materials</h2></div>
+          <div class="craft">
+            <article><h3>Timber frame</h3><span class="ko">목구조 · MOKGUJO</span><p>Exposed pine posts and beams, joined without nails, carry the whole house.</p></article>
+            <article><h3>Giwa roof</h3><span class="ko">기와 · GIWA</span><p>Fired clay roof tiles laid in long curving rows, shedding rain and summer heat.</p></article>
+            <article><h3>Hanji screens</h3><span class="ko">한지 · HANJI</span><p>Mulberry paper on latticed doors and windows softens daylight into an even glow.</p></article>
+            <article><h3>Ondol floors</h3><span class="ko">온돌 · ONDOL</span><p>Warm floors in the cold months: sit, sleep and linger close to the ground.</p></article>
+          </div>
+        </section>
+
+        <section class="about-section">
+          <div><span class="eyebrow">Stay</span><h2>Two houses, side by side</h2></div>
+          <div class="houses" id="houses"></div>
+        </section>
+
+        <section class="about-section">
+          <div><span class="eyebrow">Neighbourhood</span><h2>In the heart of Jongno</h2></div>
+          <div>
+            <div class="prose"><p>A 5-minute walk from Hyehwa Station (Line 4) and 2 minutes from the nearest bus stop, close to the small theatres of Daehak-ro, the hillside walls of Naksan and the old palaces.</p></div>
+            <ul class="near">
+              <li><span>Hyehwa Station, Line 4</span><span>5 min walk</span></li>
+              <li><span>Nearest bus stop</span><span>2 min walk</span></li>
+              <li><span>Daehak-ro theatre district</span><span>nearby</span></li>
+              <li><span>Naksan Park &amp; city wall trail</span><span>nearby</span></li>
+              <li><span>Changgyeonggung Palace</span><span>nearby</span></li>
+              <li><span>Gyeongbokgung &amp; Bukchon</span><span>short taxi ride</span></li>
+            </ul>
+          </div>
+        </section>
+
+        <section class="about-section" id="rules">
+          <div><span class="eyebrow">Good to know</span><h2>House rules</h2></div>
+          <div>
+            <ul class="rules" id="rules-list"></ul>
+          </div>
+        </section>
+
+        <section class="about-section">
+          <div><span class="eyebrow">FAQ</span><h2>Questions</h2></div>
+          <div class="faq" id="faq"></div>
+        </section>
+
+        <section class="cta-band">
+          <h2>Come and stay a while.</h2>
+          <a class="btn" href="booking.html">Book Your Stay</a>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <script src="js/config.js"></script>
+  <script src="js/core.js"></script>
+  <script>
+    (function () {
+      const { C, money, chrome, staticBg, footer, factsHTML, esc } = PJ;
+      chrome("about.html");
+      footer();
+      staticBg(document.getElementById("bg"), C.photos[1]);
+
+      document.getElementById("houses").innerHTML = Object.values(C.properties).map((p, i) => `
+        <article class="house">
+          <div class="bg__slide" style="--photo:url('${p.photo}')"></div>
+          <span class="eyebrow" style="color:rgba(255,255,255,.8)">${p.status === "open" ? "Open for booking" : "Coming soon"}</span>
+          <h3>${p.name}</h3>
+          ${p.status === "open"
+            ? `<p>From ${money(p.nightly)} / night · up to ${p.maxGuests} guests</p><ul class="facts">${factsHTML(p)}</ul>
+               <a class="btn btn--md" href="booking.html?house=${p.id}">Book ${p.name}</a>`
+            : `<p>Dreaming it. Building it. Almost ready.</p><span class="btn btn--md is-disabled">Coming Soon…</span>`}
+        </article>`).join("");
+      // keep fallback gradients distinct for the two cards
+      document.querySelectorAll(".house .bg__slide")[1]?.style.setProperty("background-image", "var(--photo), radial-gradient(110% 90% at 30% 60%, #e2a85f 0%, #a0622a 50%, #3b2210 100%)");
+
+      const rules = [
+        `Check-in from ${C.checkInTime}, check-out by ${C.checkOutTime}.`,
+        `Up to ${C.properties["34"].maxGuests} guests; only registered guests may stay overnight.`,
+        "No smoking anywhere on the property, including the courtyard.",
+        "Quiet hours 22:00 – 08:00 — this is a residential lane.",
+        "No parties or events.",
+        "Shoes off indoors, please; slippers are provided.",
+        "Treat the wood and paper gently: no tape, nails or candles.",
+        "Pets are not allowed."
+      ];
+      document.getElementById("rules-list").innerHTML = rules.map((r) => `<li>${esc(r)}</li>`).join("");
+
+      const faq = [
+        ["How do I check in?", "Your check-in guide, door code and directions arrive by email a few days before your stay."],
+        ["What is the cancellation policy?", C.cancellation.map((c) => c.label).join(". ") + ". You can cancel online from Manage Reservation."],
+        ["Can I change my dates?", "Yes, online from Manage Reservation, up to 7 days before check-in and subject to availability. If the new stay costs more you pay the difference; if it costs less, we refund it."],
+        ["How do I pay?", "In full when you book: Korean and foreign cards, KakaoPay, NaverPay or Toss Pay. Prices are in Korean won and include VAT."],
+        ["Is the hanok heated and air-conditioned?", "Yes. The floors are heated in winter and every room is cooled in summer."],
+        ["Is there parking?", "The lane is narrow and there is no private parking. Public car parks and taxis are close by; we recommend arriving by subway or taxi."],
+        ["Is it suitable for children?", "Yes. Infants under 2 stay free and we can set up a travel cot on request. Please note the traditional raised thresholds and courtyard steps."]
+      ];
+      document.getElementById("faq").innerHTML = faq.map(([q, a]) => `<details><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join("");
+    })();
+  </script>
+</body>
+</html>
