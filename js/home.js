@@ -1,5 +1,5 @@
 (function () {
-  const { C, D, icon, factsHTML, chrome, slideshow, footer, RangeCalendar } = window.PJ;
+  const { C, D, icon, factsHTML, chrome, slideshow, footer, RangeCalendar, Bookings } = window.PJ;
   chrome("index.html");
   footer();
 
@@ -53,7 +53,10 @@
     bookCard.classList.toggle("is-soon", !open);
     cta.disabled = !open;
     cta.textContent = open ? "Book Your Stay" : "Coming Soon...";
-    if (open) cal.setProperty(id);
+    if (open) {
+      cal.setProperty(id);
+      Bookings.loadAvailability(id).then(() => cal.refresh()).catch(() => {}); // booking page re-checks anyway
+    }
   }
 
   toggle.addEventListener("click", (e) => {

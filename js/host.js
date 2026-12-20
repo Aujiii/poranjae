@@ -1,24 +1,35 @@
 (function () {
-  const { C, D, money, Store, quote, chrome, staticBg, esc, RangeCalendar, Payment } = window.PJ;
+  const { C, D, money, Store, quote, PAY_METHODS, chrome, staticBg, esc, RangeCalendar, Bookings } = window.PJ;
   chrome("host.html");
   staticBg(document.getElementById("bg"), C.photos[7]);
 
   const $ = (s, r = document) => r.querySelector(s);
   const AUTH = "poranjae.host";
-  let house = "34", filter = "upcoming", blockCal = null;
+  let house = "34", filter = "upcoming", blockCal = null, all = [];
+  const token = () => sessionStorage.getItem(AUTH);
 
-  /* ---------- Gate (convenience only — not real security) ---------- */
+  /* ---------- sign in ---------- */
   const gate = $("#gate"), app = $("#app");
+  gate.querySelector(".section-sub").textContent = Bookings.remote
+    ? "Enter the HOST_TOKEN you set on the server."
+    : "Demo mode: enter the host passcode from js/config.js.";
   const enter = () => { gate.hidden = true; app.hidden = false; boot(); };
-  if (sessionStorage.getItem(AUTH) === "1") enter();
-  gate.addEventListener("submit", (e) => {
+  if (token()) enter();
+  gate.addEventListener("submit", async (e) => {
     e.preventDefault();
-    if ($("#pass").value === C.hostPasscode) { sessionStorage.setItem(AUTH, "1"); enter(); }
-    else { $("#pass").closest(".field").classList.add("has-error"); gate.querySelector(".error").textContent = "Incorrect passcode."; }
+    const pass = $("#pass").value;
+    try {
+      if (!(await Bookings.host.signIn(pass))) throw new Error("Incorrect passcode.");
+      sessionStorage.setItem(AUTH, pass); enter();
+    } catch (ex) {
+      $("#pass").closest(".field").classList.add("has-error");
+      gate.querySelector(".error").textContent = ex.message;
+    }
   });
   $("#logout").addEventListener("click", () => { sessionStorage.removeItem(AUTH); location.reload(); });
 
-  function boot() {
+  async function boot() {
+    $("#sample").hidden = Bookings.remote; // samples are a demo-only convenience
     $("#house-seg").innerHTML = Object.values(C.properties).map((p) =>
       `<button type="button" data-h="${p.id}" aria-pressed="${p.id === house}">${p.name}${p.status !== "open" ? " · soon" : ""}</button>`).join("");
     $("#house-seg").addEventListener("click", (e) => {
@@ -35,17 +46,29 @@
     });
     $("#csv").addEventListener("click", exportCSV);
     $("#sample").addEventListener("click", addSamples);
-    $("#block-save").addEventListener("click", () => {
-      Store.setHostBlocks(house, blockCal.toggled ? [...blockCal.toggled] : []);
-      flash("ok", "Closed dates saved. Guests can no longer book those nights.");
+    $("#block-save").addEventListener("click", async () => {
+      try {
+        await Bookings.host.setBlocks(token(), house, [...blockCal.toggled]);
+        flash("ok", "Closed dates saved. Guests can no longer book those nights.");
+      } catch (ex) { flash("error", esc(ex.message)); }
     });
     $("#block-reset").addEventListener("click", renderBlocks);
+    await reload();
+  }
+
+  async function reload() {
+    try { all = await Bookings.host.list(token()); }
+    catch (ex) {
+      if (ex.status === 401) { sessionStorage.removeItem(AUTH); location.reload(); return; }
+      flash("error", esc(ex.message)); all = [];
+    }
     renderAll();
   }
 
-  const flash = (kind, msg) => { $("#host-flash").innerHTML = `<div class="notice notice--${kind}">${msg}</div>`; setTimeout(() => ($("#host-flash").innerHTML = ""), 5000); };
-  const list = () => Store.all().filter((r) => r.property === house).sort((a, b) => a.checkIn.localeCompare(b.checkIn));
+  const flash = (kind, msg) => { $("#host-flash").innerHTML = `<div class="notice notice--${kind}">${msg}</div>`; setTimeout(() => ($("#host-flash").innerHTML = ""), 6000); };
+  const list = () => all.filter((r) => r.property === house).sort((a, b) => a.checkIn.localeCompare(b.checkIn));
   const today = () => D.iso(D.today());
+  const methodLabel = (id) => PAY_METHODS.find((m) => m.id === id)?.label || id;
 
   function renderAll() { renderStats(); renderTable(); renderBlocks(); }
 
@@ -75,11 +98,11 @@
     if (!rs.length) { $("#table").innerHTML = `<tr><td style="padding:30px 0;color:#777">No ${filter === "all" ? "" : filter + " "}reservations.</td></tr>`; return; }
     $("#table").innerHTML = `<thead><tr><th>Code</th><th>Guest</th><th>Dates</th><th>Guests</th><th>Paid</th><th>Status</th><th></th></tr></thead><tbody>` +
       rs.map((r) => `<tr class="${r.status === "cancelled" ? "is-cancelled" : ""}">
-        <td class="code">${r.code}${r.flagged ? ' <span title="' + esc(r.flagged) + '" style="color:var(--danger)">⚑</span>' : ""}</td>
-        <td>${esc(r.guest.firstName)} ${esc(r.guest.lastName)}<br><span style="color:#777">${esc(r.guest.email)}<br>${esc(r.guest.phone)}</span></td>
+        <td class="code">${r.code}</td>
+        <td>${esc(r.guest.firstName)} ${esc(r.guest.lastName)}<br><span style="color:#777">${esc(r.guest.email)}<br>${esc(r.guest.phone)}${r.guest.country ? " · " + esc(r.guest.country) : ""}</span></td>
         <td>${D.range(r.checkIn, r.checkOut)}<br><span style="color:#777">${r.nights} nights${r.guest.arrival ? " · arr. " + esc(r.guest.arrival) : ""}</span></td>
         <td>${r.guests.adults + r.guests.children}${r.guests.infants ? " +" + r.guests.infants : ""}</td>
-        <td>${money(r.payment.amount)}${r.payment.refunded ? `<br><span style="color:#8a5a2b">−${money(r.payment.refunded)}</span>` : ""}${r.payment.provider === "demo" ? '<br><span style="color:#aaa">demo</span>' : ""}</td>
+        <td>${money(r.payment.amount)}${r.payment.refunded ? `<br><span style="color:#8a5a2b">−${money(r.payment.refunded)}</span>` : ""}<br><span style="color:#999">${r.payment.provider === "demo" ? "demo" : esc(methodLabel(r.payment.method))}</span></td>
         <td><span class="status-pill status-pill--${r.status}">${r.status}</span></td>
         <td style="white-space:nowrap">${r.status === "confirmed" && r.checkOut >= t ? `<button class="mini-btn" data-cancel="${r.code}">Cancel · full refund</button>` : ""}
           ${r.guest.requests ? `<details style="margin-top:6px"><summary style="cursor:pointer;color:#555">Requests</summary><div style="max-width:220px;white-space:normal">${esc(r.guest.requests)}</div></details>` : ""}</td>
@@ -88,45 +111,37 @@
   }
 
   async function hostCancel(code) {
-    const r = Store.get(code);
+    const r = all.find((x) => x.code === code);
     const due = r.payment.amount - (r.payment.refunded || 0);
     if (!confirm(`Cancel ${code} for ${r.guest.firstName} ${r.guest.lastName} and refund ${money(due)} in full?`)) return;
     try {
-      if (due > 0) {
-        const ref = await Payment.refund({ amount: due, transactionId: r.payment.transactionId });
-        r.payment.refunded = (r.payment.refunded || 0) + ref.amount;
-        r.payment.refunds = [...(r.payment.refunds || []), ref];
-      }
-      r.payment.status = "refunded";
-      r.status = "cancelled"; r.cancelledAt = new Date().toISOString();
-      r.history.push({ at: r.cancelledAt, what: `Cancelled by host · refund ${money(due)}` });
-      Store.upsert(r);
+      await Bookings.host.cancel(token(), code);
       flash("ok", `${code} cancelled and ${money(due)} refunded.`);
-      renderAll();
+      await reload();
     } catch (ex) { flash("error", esc(ex.message)); }
   }
 
   function renderBlocks() {
     const el = $("#block-cal");
-    blockCal = new RangeCalendar(el.cloneNode(false), { mode: "toggle", property: house, toggled: Store.hostBlocks()[house] || [] });
+    blockCal = new RangeCalendar(el.cloneNode(false), { mode: "toggle", property: house, toggled: Bookings.host.blocks(house) });
     el.replaceWith(blockCal.el); blockCal.el.id = "block-cal";
   }
 
   function exportCSV() {
-    const cols = ["code", "status", "checkIn", "checkOut", "nights", "firstName", "lastName", "email", "phone", "country", "adults", "children", "infants", "arrival", "requests", "paid", "refunded", "provider", "transactionId", "createdAt"];
-    const rows = list().map((r) => [r.code, r.status, r.checkIn, r.checkOut, r.nights, r.guest.firstName, r.guest.lastName, r.guest.email, r.guest.phone, r.guest.country, r.guests.adults, r.guests.children, r.guests.infants, r.guest.arrival, r.guest.requests, r.payment.amount, r.payment.refunded || 0, r.payment.provider, r.payment.transactionId, r.createdAt]);
+    const cols = ["code", "status", "checkIn", "checkOut", "nights", "firstName", "lastName", "email", "phone", "country", "adults", "children", "infants", "arrival", "requests", "paidKRW", "refundedKRW", "method", "provider", "paymentIds", "createdAt"];
+    const rows = list().map((r) => [r.code, r.status, r.checkIn, r.checkOut, r.nights, r.guest.firstName, r.guest.lastName, r.guest.email, r.guest.phone, r.guest.country, r.guests.adults, r.guests.children, r.guests.infants, r.guest.arrival, r.guest.requests, r.payment.amount, r.payment.refunded || 0, r.payment.method, r.payment.provider, (r.payment.charges || []).map((c) => c.paymentId).join(" ") || r.payment.transactionId, r.createdAt]);
     const csv = [cols, ...rows].map((row) => row.map((v) => `"${String(v ?? "").replace(/"/g, '""')}"`).join(",")).join("\n");
     const a = document.createElement("a");
     a.href = URL.createObjectURL(new Blob(["\ufeff" + csv], { type: "text/csv" }));
     a.download = `poranjae-${house}-reservations-${today()}.csv`; a.click();
   }
 
-  /* Sample data so the dashboard can be explored before real bookings exist */
-  function addSamples() {
+  /* Demo only: sample data so the dashboard can be explored */
+  async function addSamples() {
     if (house !== "34") return flash("warn", "Sample bookings are only added to Poranjae 34.");
-    const people = [["Mina", "Park", "mina.park@example.com", "+82 10 5555 0101", "South Korea"], ["James", "Carter", "j.carter@example.com", "+1 415 555 0142", "United States"], ["Yui", "Tanaka", "yui.t@example.com", "+81 90 5555 0199", "Japan"]];
+    const people = [["Mina", "Park", "mina.park@example.com", "+82 10 5555 0101", "South Korea", "kakaopay"], ["James", "Carter", "j.carter@example.com", "+1 415 555 0142", "United States", "intl_card"], ["Yui", "Tanaka", "yui.t@example.com", "+81 90 5555 0199", "Japan", "intl_card"]];
     let start = D.addDays(D.today(), 9), added = 0;
-    for (const [i, [fn, ln, email, phone, country]] of people.entries()) {
+    for (const [i, [fn, ln, email, phone, country, method]] of people.entries()) {
       const nights = [3, 5, 2][i];
       const ci = D.iso(start), co = D.iso(D.addDays(start, nights));
       start = D.addDays(start, nights + 4);
@@ -136,11 +151,11 @@
         guests: { adults: 2 + i, children: 0, infants: 0 },
         guest: { firstName: fn, lastName: ln, email, phone, country, arrival: "16:00 – 18:00", requests: i === 1 ? "Celebrating an anniversary." : "" },
         price: { rows: q.rows, total: q.total, vat: q.vat },
-        payment: { status: "paid", provider: "demo", method: "card", amount: q.total, transactionId: "DEMO-SAMPLE-" + i, paidAt: new Date().toISOString(), refunded: 0, refunds: [] },
+        payment: { status: "paid", provider: "demo", method, amount: q.total, transactionId: "DEMO-SAMPLE-" + i, refunded: 0, refunds: [] },
         status: "confirmed", createdAt: new Date().toISOString(), history: [{ at: new Date().toISOString(), what: "Sample booking" }] });
       added++;
     }
     flash(added ? "ok" : "warn", added ? `Added ${added} sample booking${added > 1 ? "s" : ""} (demo payments).` : "No room for samples on those dates.");
-    renderAll();
+    await reload();
   }
 })();

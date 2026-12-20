@@ -86,12 +86,7 @@
               </div>
               <span class="demo-badge" id="demo-badge" hidden>Demo mode · no charge</span>
             </div>
-            <div class="pay-methods" role="radiogroup" aria-label="Payment method">
-              <div class="pay-method"><input type="radio" name="method" id="m-card" value="card" checked><label for="m-card">Card<small>Korean & foreign cards</small></label></div>
-              <div class="pay-method"><input type="radio" name="method" id="m-kakao" value="kakaopay"><label for="m-kakao">KakaoPay<small>카카오페이</small></label></div>
-              <div class="pay-method"><input type="radio" name="method" id="m-naver" value="naverpay"><label for="m-naver">NaverPay<small>네이버페이</small></label></div>
-              <div class="pay-method"><input type="radio" name="method" id="m-toss" value="tosspay"><label for="m-toss">Toss Pay<small>토스페이</small></label></div>
-            </div>
+            <div id="pay-groups"></div>
             <div class="pay-panel">
               <h4 id="pay-title">Secure payment window</h4>
               <div id="pay-copy">When you press Pay, a secure payment window opens. Your card details go straight to the payment provider and never touch this site.</div>
@@ -123,7 +118,7 @@
   <script src="js/config.js"></script>
   <script src="js/core.js"></script>
   <script src="js/calendar.js"></script>
-  <script src="js/payment.js"></script>
+  <script src="js/bookings.js"></script>
   <script src="js/booking.js"></script>
 </body>
 </html>

@@ -26,6 +26,7 @@
 }
 
 * { box-sizing: border-box; }
+[hidden] { display: none !important; }
 html { scroll-behavior: smooth; }
 body {
   margin: 0;
@@ -414,6 +415,11 @@ img { max-width: 100%; display: block; }
   font-family: var(--sans); font-size: 12px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase;
   padding: 6px 12px; border-radius: var(--pill); background: #f3e3c9; color: #6a4313;
 }
+
+.pay-group { margin-bottom: 22px; }
+.pay-group__head { display: flex; align-items: baseline; gap: 10px; margin-bottom: 10px; font-family: var(--sans); font-size: 14px; font-weight: 700; letter-spacing: .02em; }
+.pay-group__head small { font-weight: 400; color: var(--muted); }
+.pay-group .pay-methods { margin-bottom: 0; }
 
 /* Processing overlay */
 .processing {

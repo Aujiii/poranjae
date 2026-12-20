@@ -1,70 +1,84 @@
 # Poranjae — website
 
-A static site for a premium hanok stay. It's plain HTML, CSS and JS with no build step.
+A site for a premium hanok stay. The pages are plain HTML, CSS and JS. Real payments run through **PortOne**, which needs a small Node server.
 
 | Page | What it does |
 |---|---|
-| `index.html` | The homepage from the design: photo slideshow with a flat-bar indicator, a sliding Poranjae 34/36 toggle, a "Coming Soon" state for 36, and date selection that carries into booking |
-| `booking.html` | Four steps: **Stay** (dates and guests) → **Details** → **Payment** → **Confirmed**. It has a live price summary, a reservation code and an "Add to Calendar" (.ics) button |
-| `manage.html` | Guests enter their code and email to see the booking. They can **change dates** (paying or being refunded the difference), **update details**, or **cancel** with a refund calculated from the policy |
-| `about.html` | Story, timeline, craft, both houses, neighbourhood, house rules and FAQ |
-| `host.html` | Host dashboard (not linked from the site): stats, reservation list, host cancel with full refund, CSV export and **closing dates** |
+| `index.html` | Homepage from the design: photo slideshow, sliding 34/36 toggle, "Coming Soon" for 36, and a calendar whose dates carry into booking |
+| `booking.html` | Stay → Details → Payment → Confirmed. Korean and international payment methods are grouped |
+| `manage.html` | Guests use their code and email to change dates (paying or getting back the difference), update details, or cancel with a refund under the policy |
+| `about.html` | Story, timeline, craft, houses, neighbourhood, house rules, FAQ |
+| `host.html` | Host dashboard (not linked from the site): reservations, refunds, closed dates, CSV export |
 
-## Run locally
+## Two modes
 
-```bash
-cd poranjae && python3 -m http.server 8000
+Switch between them with `payment.provider` in `js/config.js`.
+
+| | `"demo"` (default) | `"portone"` |
+|---|---|---|
+| Charges money | No ("Demo mode · no charge" badge) | Yes |
+| Needs the server | No; any static host works | Yes, `server/` |
+| Where bookings live | That visitor's browser only | The server, shared across every device |
+| Host sign-in | `hostPasscode` in config | `HOST_TOKEN` on the server |
+
+## Payments: how it works
+
 ```
-Then open http://localhost:8000. The default host passcode is `poranjae`; it's set in `js/config.js`.
+Guest picks a method ──► server prices the stay and holds the dates (20 min)
+        │                    returns the exact PortOne request
+        ▼
+PortOne payment window (card details never touch this site)
+        │
+        ├─► browser: "done"  ─► server asks PortOne: PAID? right amount and currency?
+        │                       yes → booking confirmed      no → refunded, not booked
+        └─► PortOne webhook  ─► same check, so the booking is confirmed even if
+                                the guest closes the tab after paying
+```
+
+| Guests | Methods | PortOne channel (provider contract) |
+|---|---|---|
+| Korean | Korean cards, KakaoPay, NaverPay, Toss Pay | `domestic`: Toss Payments, or KG Inicis, etc. |
+| International | Visa, Mastercard, JCB, Amex, UnionPay | `international`: Eximbay |
+| International (optional) | PayPal, charged in USD | `paypal`: PayPal (off by default) |
+
+The server, not the browser, decides every amount: prices, date-change differences and refunds under the cancellation policy. The same `js/config.js` and `js/core.js` run on both sides, so the price shown is always the price charged. If someone pays a tampered amount, or the dates were taken while they were paying, the payment is refunded automatically.
+
+## Going live
+
+1. **PortOne account.** Sign up at admin.portone.io and connect the providers you've contracted: Toss Payments for domestic, Eximbay for foreign cards, and PayPal if wanted. Test them in PortOne's test mode first.
+2. **`js/config.js`.**
+   - Set `payment.provider: "portone"`.
+   - Fill in `storeId` and each channel's `channelKey`. These two are public.
+   - Confirm `international.currency` matches your Eximbay contract (KRW by default).
+   - To use PayPal, set `paypal.enabled: true` and keep `krwPerUsd` up to date.
+3. **Server** (Node 20+):
+   ```bash
+   cd server && npm install
+   PORTONE_API_SECRET=... PORTONE_WEBHOOK_SECRET=... HOST_TOKEN=a-long-random-string npm start
+   ```
+   - `PORTONE_API_SECRET`: from PortOne's console, under API keys. **Never put it in the browser files.**
+   - `PORTONE_WEBHOOK_SECRET`: from PortOne's console, under webhooks.
+   - `HOST_TOKEN`: what you type into `host.html`.
+   - Optional: `PORT` (default 8000) and `DATA_FILE` (default `server/data/bookings.json`; **back this file up**).
+
+   The server also serves the website itself, so a single small Node host is enough: Railway, Render, Fly.io, or a small VPS. It must run on HTTPS.
+4. **Webhook.** In PortOne's console, point the webhook to `https://your-domain/api/portone/webhook`. Use webhook version V2.
+5. **Test with real cards on test channels.** Do a full booking with each method, then a date change and a cancellation, and check that the refunds appear in PortOne's console.
+
+Run the server tests with `cd server && npm test`. They use a stand-in for PortOne's API.
+
+### What's been verified, and what hasn't
+- **Verified:** the PortOne calls and fields match PortOne's official SDK packages (`@portone/browser-sdk` and `@portone/server-sdk` 0.20.x). The full flow was tested in a browser against this server, with only PortOne's API replaced by a stand-in.
+- **Not verified:** nothing has run against a real PortOne account, because none is connected. Do step 5 before taking real bookings. In particular, check how Eximbay and PayPal behave in their test channels: required customer fields, currency, and refund timing.
+
+### Before launch
+- The booking store is a JSON file. That's fine for two houses on one server. If you run several server copies, move to a database.
+- Confirmation emails aren't sent yet. PortOne and the providers send their own payment receipts. Add your own email from the server (for example with Resend or SES) for check-in details.
+- Rate-limit `/api/bookings/lookup` at your host or proxy.
+- **Content to check:** prices in `config.js` are placeholders. Check the About and FAQ text, which assumes heating and air-conditioning, no parking and so on, plus the house rules and contact details.
+- **Legal:** Korean lodging sites usually need a business registration number in the footer and a privacy policy. Collecting foreign guests' data through Eximbay or PayPal also needs consent wording. Ask PortOne or your provider for their template.
 
 ## Customize
-
-Everything you'd normally change is in **`js/config.js`**:
-- prices: weeknight, weekend (Fri/Sat), cleaning fee, extra-guest fee and weekly discount
-- minimum and maximum nights, maximum guests, check-in and check-out times
-- the cancellation/refund schedule, contact details and the host passcode
-- Poranjae 36: change `status` from `"coming-soon"` to `"open"` and fill in its details
-
-**Photos:** add your photos to `assets/photos/` as `slide-1.jpg` … `slide-8.jpg`. Until then, each slide shows a warm gradient.
-
-**Logo:** the top bar shows the text "PORANJAE". You can replace it in `chrome()` inside `js/core.js`.
-
-## ⚠️ Before going live
-
-### 1. Reservations need a server
-For now, bookings are saved in the visitor's **browser** (localStorage), so the whole flow can be tested without a server. In practice this means:
-- a booking made on one device **can't be seen** on another, or on the host page from your computer
-- two guests could book the same dates on different devices
-
-All storage goes through the `Store` object in `js/core.js`: `all`, `get`, `find`, `upsert`, `unavailableNights` and `hostBlocks`. Point those functions at a real backend and the pages work unchanged. Supabase or Firebase are good fits, or a small Node API with a database. That backend also needs to:
-- check availability again inside a transaction before saving
-- send confirmation emails
-- protect the host page with a real login (the passcode only keeps casual visitors out)
-
-### 2. Payments
-`payment.provider` is set to `"demo"`, so **no money is charged**. The booking page shows a "Demo mode · no charge" badge.
-
-`js/payment.js` contains a **Toss Payments** adapter. Toss covers Korean and foreign cards, KakaoPay, NaverPay and Toss Pay. Card details go to Toss's hosted window and never touch your site. To switch it on:
-1. Set `payment.provider = "toss"` and add your `clientKey`.
-2. Add a server route at `payment.toss.confirmEndpoint` that calls Toss's confirm API using your **secret key**, which must never be put in the browser:
-   ```
-   POST https://api.tosspayments.com/v1/payments/confirm
-   Authorization: Basic base64(SECRET_KEY + ":")
-   { paymentKey, orderId, amount }
-   ```
-   Only save the reservation as paid after this call succeeds.
-3. Refunds go through Toss's cancel API from the same server.
-
-The Toss adapter is a **starting point and has not been tested against a live Toss account**. Check it against Toss's current docs and test it in their sandbox. Stripe is an option if you'd rather use it for international guests: only `charge` and `refund` in `payment.js` need changing.
-
-### 3. Content to check
-I drafted the About and FAQ copy from your homepage text, so check every line before launch. These are assumptions:
-- heating and air-conditioning, no private parking, a travel cot on request
-- slippers provided, no pets, the house rules
-- the list of craft features (timber frame, giwa, hanji, ondol). Keep only the ones that are true of your restoration.
-- the nearby places, which are marked "nearby" rather than given walking times
-
-Prices and fees in `config.js` are placeholders. Replace the contact email and phone too.
-
-### 4. Korean legal requirements
-Lodging businesses in Korea usually need a registration number and business details in the footer, plus a privacy policy for the guest data you collect. Confirm what applies to your licence type.
+- Prices, fees, minimum and maximum stay, cancellation policy and the date-change cutoff are all in `js/config.js`.
+- Photos go in `assets/photos/` as `slide-1.jpg` … `slide-8.jpg`. Until then, gradients are shown.
+- Poranjae 36: set `status: "open"` and fill in its details when it's ready.

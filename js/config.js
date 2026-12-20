@@ -86,18 +86,34 @@ window.PORANJAE_CONFIG = {
   ],
 
   // ---------- Payments ----------
-  // provider: "demo"  -> simulated payment, nothing is charged (default)
-  //           "toss"  -> Toss Payments hosted payment window (see js/payment.js
-  //                      and README — needs a server to confirm payments)
+  // provider: "demo"    -> simulated payments, no server needed, nothing charged
+  //           "portone" -> real payments through PortOne V2. Requires the Node
+  //                        server in /server (it verifies every payment).
   payment: {
     provider: "demo",
-    toss: {
-      clientKey: "",               // e.g. "live_ck_..." / "test_ck_..."
-      confirmEndpoint: "/api/payments/confirm", // your server route (see README)
-      successPath: "booking.html?pay=success",
-      failPath: "booking.html?pay=fail"
+    portone: {
+      // From the PortOne console (admin.portone.io): Store ID and one
+      // channel key per payment provider contract. Store ID and channel
+      // keys are public; the API secret lives only on the server.
+      storeId: "",
+      channels: {
+        // Korean cards, KakaoPay, NaverPay, Toss Pay via Toss Payments
+        domestic: { enabled: true, channelKey: "", currency: "KRW", locale: "KO_KR" },
+        // Foreign cards (Visa, Mastercard, JCB, Amex, UnionPay) via Eximbay.
+        // Confirm the settlement currency in your Eximbay contract.
+        international: { enabled: true, channelKey: "", currency: "KRW", locale: "EN_US" },
+        // PayPal does not take KRW, so PayPal charges are made in USD at the
+        // rate below. Update it regularly, or leave PayPal off.
+        paypal: { enabled: false, channelKey: "", currency: "USD", locale: "EN_US", krwPerUsd: 1400 }
+      }
     }
   },
+
+  // Guests can change dates online up to this many days before check-in.
+  changeCutoffDays: 7,
+
+  // Holds a guest's dates while they are in the payment window.
+  paymentHoldMinutes: 20,
 
   contact: {
     email: "stay@poranjae.example",  // replace with the real address
@@ -105,7 +121,8 @@ window.PORANJAE_CONFIG = {
     address: "Jongno-gu, Seoul"
   },
 
-  // Host page passcode. This only hides the page from casual visitors —
-  // it is NOT security. Real reservation management needs a server login.
+  // Host page passcode for DEMO mode only (hides the page from casual
+  // visitors; not security). With PortOne, the host signs in with the
+  // HOST_TOKEN set on the server instead.
   hostPasscode: "poranjae"
 };

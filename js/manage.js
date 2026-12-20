@@ -1,41 +1,46 @@
 (function () {
-  const { C, D, money, Store, quote, validateStay, refundFor, chrome, staticBg, footer, esc, RangeCalendar, Payment } = window.PJ;
+  const { C, D, money, quote, validateStay, refundFor, PAY_METHODS, chrome, staticBg, footer, esc, RangeCalendar, Bookings } = window.PJ;
   chrome("manage.html");
   footer();
   staticBg(document.getElementById("bg"), C.photos[3]);
 
   const $ = (s, r = document) => r.querySelector(s);
   const lookup = $("#lookup"), box = $("#res");
-  const CHANGE_CUTOFF_DAYS = 7; // date changes allowed up to this many days before check-in
+  const CUTOFF = C.changeCutoffDays ?? 7;
   let res = null;
 
   const busy = (on, msg) => { $("#processing-msg").textContent = msg || "Processing…"; $("#processing").classList.toggle("is-open", on); };
+  const lookupError = (msg) => { $("#lookup-flash").innerHTML = msg ? `<div class="notice notice--error" role="alert">${msg}</div>` : ""; };
 
-  lookup.addEventListener("submit", (e) => {
+  lookup.addEventListener("submit", async (e) => {
     e.preventDefault();
-    const found = Store.find(lookup.elements.code.value, lookup.elements.email.value);
-    if (!found) {
-      $("#lookup-flash").innerHTML = `<div class="notice notice--error" role="alert">We couldn't find a reservation with that code and email. Check your confirmation email, or contact us at ${esc(C.contact.email)}.</div>`;
-      return;
-    }
-    $("#lookup-flash").innerHTML = "";
-    open(found);
+    busy(true, "Finding your booking…");
+    try {
+      const found = await Bookings.lookup(lookup.elements.code.value.trim().toUpperCase(), lookup.elements.email.value.trim());
+      if (!found) throw new Error("not found");
+      lookupError(""); await open(found);
+    } catch (ex) {
+      lookupError(ex.status && ex.status !== 404 ? esc(ex.message) : `We couldn't find a reservation with that code and email. Check your confirmation email, or contact us at ${esc(C.contact.email)}.`);
+    } finally { busy(false); }
   });
 
-  function open(r, flash) {
+  async function open(r, flash) {
     res = r; lookup.hidden = true; box.hidden = false;
     history.replaceState(null, "", `manage.html?code=${r.code}&email=${encodeURIComponent(r.guest.email)}`);
     render(flash);
   }
+
+  const methodLabel = (id) => PAY_METHODS.find((m) => m.id === id)?.label || id;
 
   function render(flash) {
     const p = C.properties[res.property];
     const g = res.guests;
     const daysOut = D.diffDays(D.iso(D.today()), res.checkIn);
     const upcoming = res.status === "confirmed" && daysOut >= 0;
-    const canChange = upcoming && daysOut >= CHANGE_CUTOFF_DAYS;
+    const canChange = upcoming && daysOut >= CUTOFF;
     const rf = refundFor(res);
     const pay = res.payment;
+    const net = pay.amount - (pay.refunded || 0);
 
     box.innerHTML = `
       ${flash ? `<div class="notice notice--${flash.kind}" role="status">${flash.msg}</div>` : ""}
@@ -57,21 +62,22 @@
         <tr><th>Phone</th><td>${esc(res.guest.phone)}</td></tr>
         <tr><th>Arrival</th><td>${esc(res.guest.arrival) || "Not set"}</td></tr>
         <tr><th>Requests</th><td>${esc(res.guest.requests) || "—"}</td></tr>
-        <tr><th>Paid</th><td>${money(pay.amount)}${pay.refunded ? ` · refunded ${money(pay.refunded)}` : ""}${pay.provider === "demo" ? ' <span style="color:#999">(demo)</span>' : ""}</td></tr>
+        <tr><th>Paid</th><td>${money(pay.amount)} · ${pay.provider === "demo" ? '<span style="color:#999">demo</span>' : esc(methodLabel(pay.method))}${pay.refunded ? ` · refunded ${money(pay.refunded)}` : ""}</td></tr>
+        ${(pay.charges || []).filter((c) => c.receiptUrl).map((c, i) => `<tr><th>Receipt${pay.charges.length > 1 ? " " + (i + 1) : ""}</th><td><a href="${esc(c.receiptUrl)}" target="_blank" rel="noopener">View receipt</a></td></tr>`).join("")}
       </table>
 
       ${upcoming ? `<div class="res-actions">
-        <button type="button" class="btn btn--sm" data-open="dates" ${canChange ? "" : "disabled title='Date changes close " + CHANGE_CUTOFF_DAYS + " days before check-in'"}>Change dates</button>
+        <button type="button" class="btn btn--sm" data-open="dates" ${canChange ? "" : "disabled"}>Change dates</button>
         <button type="button" class="btn btn--sm btn--ghost" data-open="details">Update details</button>
         <button type="button" class="btn btn--sm btn--ghost" data-open="cancel">Cancel reservation</button>
       </div>
-      ${canChange ? "" : `<p class="section-sub" style="margin-top:14px">Date changes close ${CHANGE_CUTOFF_DAYS} days before check-in. Contact us at ${esc(C.contact.email)} if you need help.</p>`}` :
+      ${canChange ? "" : `<p class="section-sub" style="margin-top:14px">Date changes close ${CUTOFF} days before check-in. Contact us at ${esc(C.contact.email)} if you need help.</p>`}` :
       res.status === "cancelled" ? `<p class="section-sub" style="margin-top:24px">This reservation was cancelled${res.cancelledAt ? " on " + D.fmt(res.cancelledAt.slice(0, 10)) : ""}.</p>` :
       `<p class="section-sub" style="margin-top:24px">This stay has passed. We hope to welcome you back.</p>`}
 
       <div class="drawer" data-drawer="dates" hidden>
         <h3 class="section-title" style="font-size:30px">Choose new dates</h3>
-        <p class="section-sub">Your current nights stay held for you while you choose.</p>
+        <p class="section-sub">Your current nights stay held for you while you choose. Any extra cost is paid with ${esc(methodLabel(pay.method))}.</p>
         <div class="two-col"><div id="m-cal"></div><div id="m-diff" class="summary"></div></div>
         <div class="step-actions"><button type="button" class="link-back" data-close>Keep current dates</button><button type="button" class="btn btn--md" id="m-save-dates" disabled>Confirm new dates</button></div>
       </div>
@@ -90,10 +96,10 @@
         <h3 class="section-title" style="font-size:30px">Cancel this reservation?</h3>
         <p class="section-sub" style="margin-bottom:16px">${rf.days} day${rf.days === 1 ? "" : "s"} until check-in · ${rf.rule.label.toLowerCase()}.</p>
         <div class="summary__rows" style="border-top:1px solid var(--line)">
-          <div class="summary__row"><span>Paid</span><span>${money(pay.amount - (pay.refunded || 0))}</span></div>
+          <div class="summary__row"><span>Paid</span><span>${money(net)}</span></div>
           <div class="summary__row"><span>Refund (${Math.round(rf.rule.refund * 100)}%)</span><span>${money(rf.amount)}</span></div>
         </div>
-        <p class="summary__note">Refunds go back to the original payment method and usually arrive within 3–7 business days.</p>
+        <p class="summary__note">Refunds go back to the original payment method and usually arrive within 3–7 business days${(pay.charges || []).some((c) => c.currency === "USD") ? ". PayPal refunds are made in US dollars" : ""}.</p>
         <div class="step-actions"><button type="button" class="link-back" data-close>Keep reservation</button><button type="button" class="btn btn--md btn--danger" id="m-cancel">Cancel and refund ${money(rf.amount)}</button></div>
       </div>`;
 
@@ -103,8 +109,13 @@
     if (upcoming) wire();
   }
 
-  function drawer(name) {
+  async function drawer(name) {
     box.querySelectorAll("[data-drawer]").forEach((d) => (d.hidden = d.dataset.drawer !== name));
+    if (name === "dates") {
+      // fresh availability (excluding this booking's own nights)
+      try { await Bookings.loadAvailability(res.property, { code: res.code, email: res.guest.email }); window.__mcal?.refresh(); }
+      catch (ex) { render({ kind: "error", msg: esc(ex.message) }); return; }
+    }
     if (name) box.querySelector(`[data-drawer="${name}"]`).scrollIntoView({ behavior: "smooth", block: "start" });
   }
 
@@ -112,13 +123,13 @@
     /* --- change dates --- */
     let pick = { checkIn: res.checkIn, checkOut: res.checkOut };
     const diffEl = $("#m-diff"), save = $("#m-save-dates");
-    const paidNet = () => res.payment.amount - (res.payment.refunded || 0);
+    const net = () => res.payment.amount - (res.payment.refunded || 0);
     const showDiff = () => {
-      const ok = pick.checkIn && pick.checkOut && !(pick.checkIn === res.checkIn && pick.checkOut === res.checkOut);
-      if (!ok) { diffEl.innerHTML = `<p class="summary__meta">Currently ${D.range(res.checkIn, res.checkOut)}.</p>`; save.disabled = true; return; }
+      const changed = pick.checkIn && pick.checkOut && !(pick.checkIn === res.checkIn && pick.checkOut === res.checkOut);
+      if (!changed) { diffEl.innerHTML = `<p class="summary__meta">Currently ${D.range(res.checkIn, res.checkOut)}.</p>`; save.disabled = true; return; }
       const err = validateStay(res.property, pick.checkIn, pick.checkOut, res.code);
       const q = quote(res.property, pick.checkIn, pick.checkOut, res.guests.adults + res.guests.children);
-      const delta = q.total - paidNet();
+      const delta = q.total - net();
       diffEl.innerHTML = `<span class="eyebrow">New stay</span><h3 style="font-size:26px">${D.range(pick.checkIn, pick.checkOut)}</h3>
         <div class="summary__rows">${q.rows.map((r) => `<div class="summary__row"><span>${r.label}</span><span>${r.amount < 0 ? "−" : ""}${money(Math.abs(r.amount))}</span></div>`).join("")}</div>
         <div class="summary__row" style="padding-top:12px;font-family:var(--sans)"><span>New total</span><span>${money(q.total)}</span></div>
@@ -126,36 +137,19 @@
         ${err ? `<p class="notice notice--error" style="margin-top:12px">${err}</p>` : ""}`;
       save.disabled = !!err;
       save.textContent = delta > 0 ? `Pay ${money(delta)} and confirm` : "Confirm new dates";
-      save.dataset.delta = delta;
     };
-    new RangeCalendar($("#m-cal"), {
+    window.__mcal = new RangeCalendar($("#m-cal"), {
       property: res.property, checkIn: res.checkIn, checkOut: res.checkOut, exceptCode: res.code,
       onChange(s) { pick = s; showDiff(); }
     });
     showDiff();
 
     save.addEventListener("click", async () => {
-      const err = validateStay(res.property, pick.checkIn, pick.checkOut, res.code);
-      if (err) return showDiff();
-      const delta = Number(save.dataset.delta);
-      const q = quote(res.property, pick.checkIn, pick.checkOut, res.guests.adults + res.guests.children);
-      busy(true, delta > 0 ? "Processing payment…" : "Updating your stay…");
+      busy(true, "Updating your stay…");
       try {
-        if (delta > 0) {
-          const extra = await Payment.charge({ amount: delta, method: res.payment.method, orderId: `${res.code}-C${Date.now().toString(36)}`, orderName: `Date change ${res.code}`, customer: { name: res.guest.firstName + " " + res.guest.lastName, email: res.guest.email, phone: res.guest.phone } });
-          res.payment.amount += extra.amount;
-          res.payment.charges = [...(res.payment.charges || []), extra];
-        } else if (delta < 0) {
-          const r = await Payment.refund({ amount: -delta, transactionId: res.payment.transactionId });
-          res.payment.refunded = (res.payment.refunded || 0) + r.amount;
-          res.payment.refunds = [...(res.payment.refunds || []), r];
-          res.payment.status = "partially_refunded";
-        }
-        const from = D.range(res.checkIn, res.checkOut);
-        Object.assign(res, { checkIn: pick.checkIn, checkOut: pick.checkOut, nights: q.nights, price: { rows: q.rows, total: q.total, vat: q.vat } });
-        res.history.push({ at: new Date().toISOString(), what: `Dates changed from ${from} to ${D.range(res.checkIn, res.checkOut)}` });
-        Store.upsert(res);
-        render({ kind: "ok", msg: `Your dates are now ${D.range(res.checkIn, res.checkOut)}.${delta < 0 ? ` ${money(-delta)} is being refunded.` : ""}` });
+        const r = await Bookings.changeDates(res, pick.checkIn, pick.checkOut);
+        res = r.booking;
+        render({ kind: "ok", msg: `Your dates are now ${D.range(res.checkIn, res.checkOut)}.${r.refundedKrw ? ` ${money(r.refundedKrw)} is being refunded.` : ""}${r.paidKrw ? ` We received ${money(r.paidKrw)}.` : ""}` });
       } catch (ex) {
         render({ kind: "error", msg: esc(ex.message) });
       } finally { busy(false); }
@@ -163,43 +157,47 @@
 
     /* --- details --- */
     const form = box.querySelector('[data-drawer="details"]');
-    form.addEventListener("submit", (e) => {
+    form.addEventListener("submit", async (e) => {
       e.preventDefault();
       const phone = form.elements.phone.value.trim();
       if (phone.replace(/\D/g, "").length < 7) { form.elements.phone.closest(".field").classList.add("has-error"); return; }
-      Object.assign(res.guest, { phone, arrival: form.elements.arrival.value, requests: form.elements.requests.value.trim() });
-      res.history.push({ at: new Date().toISOString(), what: "Guest details updated" });
-      Store.upsert(res);
-      render({ kind: "ok", msg: "Your details have been updated." });
+      busy(true, "Saving…");
+      try {
+        res = await Bookings.updateDetails(res, { phone, arrival: form.elements.arrival.value, requests: form.elements.requests.value.trim() });
+        render({ kind: "ok", msg: "Your details have been updated." });
+      } catch (ex) { render({ kind: "error", msg: esc(ex.message) }); }
+      finally { busy(false); }
     });
 
     /* --- cancel --- */
     $("#m-cancel").addEventListener("click", async () => {
-      const rf = refundFor(res);
       busy(true, "Cancelling…");
       try {
-        if (rf.amount > 0) {
-          const r = await Payment.refund({ amount: rf.amount, transactionId: res.payment.transactionId });
-          res.payment.refunded = (res.payment.refunded || 0) + r.amount;
-          res.payment.refunds = [...(res.payment.refunds || []), r];
-        }
-        res.payment.status = res.payment.refunded >= res.payment.amount ? "refunded" : res.payment.refunded ? "partially_refunded" : "paid";
-        res.status = "cancelled"; res.cancelledAt = new Date().toISOString();
-        res.history.push({ at: res.cancelledAt, what: `Cancelled by guest · refund ${money(rf.amount)}` });
-        Store.upsert(res);
-        render({ kind: "ok", msg: `Your reservation is cancelled.${rf.amount ? ` ${money(rf.amount)} is on its way back to you.` : ""}` });
+        const r = await Bookings.cancel(res);
+        res = r.booking;
+        render({ kind: "ok", msg: `Your reservation is cancelled.${r.refundedKrw ? ` ${money(r.refundedKrw)} is on its way back to you.` : ""}` });
       } catch (ex) {
         render({ kind: "error", msg: esc(ex.message) });
       } finally { busy(false); }
     });
   }
 
-  /* deep link from confirmation page */
-  const q = new URLSearchParams(location.search);
-  if (q.get("code")) {
-    lookup.elements.code.value = q.get("code");
-    lookup.elements.email.value = q.get("email") || "";
-    const found = Store.find(q.get("code"), q.get("email"));
-    if (found) open(found);
-  }
+  /* ---------- boot ---------- */
+  (async () => {
+    const q = new URLSearchParams(location.search);
+    // back from PortOne's payment page after paying for a date change (mobile)
+    if (q.get("paymentId")) {
+      busy(true, "Confirming payment…");
+      try {
+        const r = await Bookings.resumeRedirect();
+        if (r) return open(r.booking, { kind: "ok", msg: `Your dates are now ${D.range(r.booking.checkIn, r.booking.checkOut)}.` });
+      } catch (ex) { lookupError(esc(ex.message)); }
+      finally { busy(false); }
+    }
+    if (q.get("code")) {
+      lookup.elements.code.value = q.get("code");
+      lookup.elements.email.value = q.get("email") || "";
+      if (q.get("email")) lookup.requestSubmit();
+    }
+  })();
 })();

@@ -69,6 +69,9 @@
       } while (Store.get(code));
       return code;
     },
+    // Nights the server reports as taken (PortOne mode). Filled by Bookings.
+    remote: {},
+    setRemoteNights(propId, nights) { Store.remote[propId] = new Set(nights); },
     hostBlocks() { return read(KEY_BLOCKS, {}); },
     setHostBlocks(propId, dates) { const b = Store.hostBlocks(); b[propId] = [...new Set(dates)].sort(); write(KEY_BLOCKS, b); },
 
@@ -76,6 +79,8 @@
         guest change their own dates without colliding with themselves. */
     unavailableNights(propId, exceptCode) {
       const p = C.properties[propId]; const set = new Set(p ? p.blocked : []);
+      // PortOne mode: the server is the only source of truth for taken nights
+      if (C.payment.provider === "portone") { (Store.remote[propId] || []).forEach((d) => set.add(d)); return set; }
       (Store.hostBlocks()[propId] || []).forEach((d) => set.add(d));
       Store.all().forEach((r) => {
         if (r.property !== propId || r.status === "cancelled" || r.code === exceptCode) return;
@@ -108,7 +113,7 @@
   }
 
   /* ---------------- Availability checks ---------------- */
-  function validateStay(propId, checkIn, checkOut, exceptCode) {
+  function validateStay(propId, checkIn, checkOut, exceptCode, blockedSet) {
     const p = C.properties[propId];
     if (!p) return "Unknown house.";
     if (p.status !== "open") return `${p.name} is not open for booking yet.`;
@@ -118,7 +123,7 @@
     const n = D.diffDays(checkIn, checkOut);
     if (n < p.minNights) return `Minimum stay is ${p.minNights} nights.`;
     if (n > p.maxNights) return `Maximum stay is ${p.maxNights} nights.`;
-    const blocked = Store.unavailableNights(propId, exceptCode);
+    const blocked = blockedSet || Store.unavailableNights(propId, exceptCode);
     if (D.nights(checkIn, checkOut).some((x) => blocked.has(x))) return "Some of those nights are already booked.";
     return null;
   }
@@ -129,6 +134,30 @@
     const paid = res.payment ? res.payment.amount - (res.payment.refunded || 0) : 0;
     return { days, rule, amount: Math.round(paid * rule.refund) };
   }
+
+  /* ---------------- Payment methods ----------------
+     Each method maps to a PortOne channel (see config.payment.portone). */
+  const PAY_METHODS = [
+    { id: "card",       group: "domestic",      channel: "domestic",      payMethod: "CARD",     label: "Korean card",  sub: "국내 카드" },
+    { id: "kakaopay",   group: "domestic",      channel: "domestic",      payMethod: "EASY_PAY", easyPayProvider: "KAKAOPAY", label: "KakaoPay", sub: "카카오페이" },
+    { id: "naverpay",   group: "domestic",      channel: "domestic",      payMethod: "EASY_PAY", easyPayProvider: "NAVERPAY", label: "NaverPay", sub: "네이버페이" },
+    { id: "tosspay",    group: "domestic",      channel: "domestic",      payMethod: "EASY_PAY", easyPayProvider: "TOSSPAY",  label: "Toss Pay", sub: "토스페이" },
+    { id: "intl_card",  group: "international", channel: "international", payMethod: "CARD",     label: "International card", sub: "Visa · Mastercard · JCB · Amex · UnionPay" },
+    { id: "paypal",     group: "international", channel: "paypal",        payMethod: "PAYPAL",   label: "PayPal", sub: "Charged in USD" }
+  ];
+  const payMethodsEnabled = () => PAY_METHODS.filter((m) => {
+    const ch = C.payment.portone.channels[m.channel];
+    return C.payment.provider === "demo" ? m.channel !== "paypal" || ch.enabled : ch && ch.enabled;
+  });
+
+  /** KRW price → the amount PortOne expects for a channel (minor units). */
+  function chargeAmount(krw, channelName) {
+    const ch = C.payment.portone.channels[channelName];
+    if (!ch || ch.currency === "KRW") return { amount: krw, currency: "KRW" };
+    if (ch.currency === "USD") return { amount: Math.ceil((krw / ch.krwPerUsd) * 100), currency: "USD" };
+    throw new Error("Unsupported currency " + ch.currency);
+  }
+  const fmtCharge = ({ amount, currency }) => currency === "USD" ? "US$" + (amount / 100).toFixed(2) : money(amount);
 
   /* ---------------- Icons ---------------- */
   const icon = {
@@ -213,5 +242,5 @@
 
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
-  window.PJ = { C, D, money, Store, quote, validateStay, refundFor, icon, factsHTML, chrome, slideshow, staticBg, footer, esc };
+  window.PJ = { C, D, money, Store, quote, validateStay, refundFor, PAY_METHODS, payMethodsEnabled, chargeAmount, fmtCharge, icon, factsHTML, chrome, slideshow, staticBg, footer, esc };
 })();

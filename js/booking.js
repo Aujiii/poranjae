@@ -1,5 +1,5 @@
 (function () {
-  const { C, D, money, Store, quote, validateStay, icon, chrome, staticBg, footer, esc, RangeCalendar, Payment } = window.PJ;
+  const { C, D, money, quote, validateStay, chargeAmount, fmtCharge, PAY_METHODS, icon, chrome, staticBg, footer, esc, RangeCalendar, Bookings } = window.PJ;
   chrome("booking.html");
   footer();
 
@@ -114,21 +114,35 @@
 
   /* ---------- Step 3 ---------- */
   const f3 = $('.step[data-step="3"]');
-  $("#demo-badge").hidden = !Payment.isDemo;
+  const methods = Bookings.methods();
+  if (!methods.some((m) => m.id === state.method)) state.method = methods[0]?.id;
+  $("#demo-badge").hidden = Bookings.remote;
+  const GROUPS = { domestic: ["Korean payment methods", "국내 결제"], international: ["International guests", "Foreign cards & PayPal"] };
+  $("#pay-groups").innerHTML = Object.entries(GROUPS).map(([g, [title, sub]]) => {
+    const list = methods.filter((m) => m.group === g);
+    if (!list.length) return "";
+    return `<div class="pay-group"><div class="pay-group__head"><span>${title}</span><small>${sub}</small></div>
+      <div class="pay-methods" role="radiogroup" aria-label="${title}">${list.map((m) =>
+        `<div class="pay-method"><input type="radio" name="method" id="m-${m.id}" value="${m.id}"><label for="m-${m.id}">${m.label}<small>${m.sub}</small></label></div>`).join("")}</div></div>`;
+  }).join("");
   f3.addEventListener("change", (e) => { if (e.target.name === "method") { state.method = e.target.value; saveDraft(); renderPayment(); } });
 
   function renderPayment() {
     const q = quote(state.prop, state.checkIn, state.checkOut, guestCount());
-    const label = { card: "Card", kakaopay: "KakaoPay", naverpay: "NaverPay", tosspay: "Toss Pay" }[state.method];
-    f3.elements.method.value = state.method;
-    $("#pay-title").textContent = `Pay with ${label}`;
-    $("#pay-copy").textContent = Payment.isDemo
-      ? "Demo mode is on, so pressing Pay simulates a successful payment and nothing is charged. Switch the provider in js/config.js to take real payments."
-      : `When you press Pay, the secure ${label} window opens. Your payment details go straight to the payment provider and never touch this site.`;
+    const m = PAY_METHODS.find((x) => x.id === state.method) || methods[0];
+    const charge = chargeAmount(q.total, m.channel);
+    const foreign = charge.currency !== "KRW";
+    f3.elements.method.value = m.id;
+    $("#pay-title").textContent = `Pay with ${m.label}`;
+    $("#pay-copy").textContent = !Bookings.remote
+      ? "Demo mode is on, so pressing Pay simulates a successful payment and nothing is charged. Set payment.provider to \"portone\" in js/config.js to take real payments."
+      : m.group === "international"
+        ? `A secure ${m.label === "PayPal" ? "PayPal" : "card"} window opens in English. Your card details go straight to the payment provider and never touch this site.${foreign ? "" : " Your bank converts the won amount into your currency."}`
+        : `${m.label} 결제창이 열립니다. Your payment details go straight to the payment provider and never touch this site.`;
     $("#pay-dl").innerHTML = `<dt>Guest</dt><dd>${esc(state.guest.firstName)} ${esc(state.guest.lastName)}</dd>
-      <dt>Email</dt><dd>${esc(state.guest.email)}</dd><dt>Amount</dt><dd>${money(q.total)}</dd>`;
-    $("#pay-amt-inline").textContent = money(q.total);
-    $("#pay-btn").textContent = `Pay ${money(q.total)}`;
+      <dt>Email</dt><dd>${esc(state.guest.email)}</dd><dt>Amount</dt><dd>${money(q.total)}${foreign ? ` · charged as ${fmtCharge(charge)}` : ""}</dd>`;
+    $("#pay-amt-inline").textContent = foreign ? `${fmtCharge(charge)} (${money(q.total)})` : money(q.total);
+    $("#pay-btn").textContent = `Pay ${fmtCharge(charge)}`;
   }
 
   f3.addEventListener("submit", async (e) => {
@@ -139,44 +153,34 @@
     const err = validateStay(state.prop, state.checkIn, state.checkOut);
     if (err) { note(err + " Please choose new dates."); return go(1); }
 
-    const q = quote(state.prop, state.checkIn, state.checkOut, guestCount());
-    const code = Store.newCode();
     const btn = $("#pay-btn"); btn.disabled = true;
+    note("");
     $("#processing").classList.add("is-open");
     try {
-      const payment = await Payment.charge({
-        amount: q.total, method: state.method, orderId: code,
-        orderName: `${p().name} · ${q.nights} nights`,
-        customer: { name: `${state.guest.firstName} ${state.guest.lastName}`, email: state.guest.email, phone: state.guest.phone },
-        draft: { ...state, code }
-      });
-      finalize({ ...state, code }, payment);
+      const booking = await Bookings.create({ prop: state.prop, checkIn: state.checkIn, checkOut: state.checkOut, guests: state.guests, guest: state.guest, method: state.method });
+      confirmed(booking);
     } catch (ex) {
+      if (ex.status === 409) { await refreshAvailability(); }
       note(esc(ex.message || "Payment failed. You have not been charged."));
     } finally {
       $("#processing").classList.remove("is-open"); btn.disabled = false;
     }
   });
 
-  function finalize(draft, payment) {
-    // final availability check right before saving
-    const err = validateStay(draft.prop, draft.checkIn, draft.checkOut);
-    const q = quote(draft.prop, draft.checkIn, draft.checkOut, draft.guests.adults + draft.guests.children);
-    const res = {
-      code: draft.code, property: draft.prop, checkIn: draft.checkIn, checkOut: draft.checkOut,
-      nights: q.nights, guests: { ...draft.guests }, guest: { ...draft.guest },
-      price: { rows: q.rows, total: q.total, vat: q.vat },
-      payment: { ...payment, refunded: 0, refunds: [] },
-      status: "confirmed", createdAt: new Date().toISOString(),
-      history: [{ at: new Date().toISOString(), what: "Booked and paid" }],
-      flagged: err ? "Dates overlapped another booking at confirmation — host to review" : undefined
-    };
-    Store.upsert(res);
-    Object.assign(state, draft, { step: 4 });
+  let booking = null;
+  function confirmed(b) {
+    booking = b;
+    note("");
+    Object.assign(state, { prop: b.property, code: b.code, step: 4 });
     sessionStorage.removeItem(DRAFT_KEY);
-    renderConfirm(res);
+    renderConfirm(b);
     go(4);
-    history.replaceState(null, "", "booking.html?confirmed=" + res.code);
+    history.replaceState(null, "", "booking.html?confirmed=" + b.code);
+  }
+
+  async function refreshAvailability() {
+    try { await Bookings.loadAvailability(state.prop); cal.refresh(); }
+    catch (ex) { note(esc(ex.message)); }
   }
 
   /* ---------- Step 4 ---------- */
@@ -192,7 +196,7 @@
         <tr><th>Check-in</th><td>${D.fmt(res.checkIn)} · from ${C.checkInTime}</td></tr>
         <tr><th>Check-out</th><td>${D.fmt(res.checkOut)} · by ${C.checkOutTime}</td></tr>
         <tr><th>Guests</th><td>${g.adults} adult${g.adults > 1 ? "s" : ""}${g.children ? `, ${g.children} child${g.children > 1 ? "ren" : ""}` : ""}${g.infants ? `, ${g.infants} infant${g.infants > 1 ? "s" : ""}` : ""}</td></tr>
-        <tr><th>Paid</th><td>${money(res.payment.amount)} · ${res.payment.provider === "demo" ? "demo payment" : res.payment.method}</td></tr>
+        <tr><th>Paid</th><td>${money(res.payment.amount)} · ${res.payment.provider === "demo" ? "demo payment" : (PAY_METHODS.find((m) => m.id === res.payment.method)?.label || res.payment.method)}</td></tr>
         <tr><th>Reference</th><td style="font-size:13px;color:#666">${esc(res.payment.transactionId)}</td></tr>
       </table>
       <div class="confirm__actions">
@@ -221,7 +225,7 @@
     const prop = p(); const g = guestCount();
     const head = `<span class="eyebrow">Your reservation</span><h3>${prop.name}</h3>`;
     if (state.step === 4) {
-      const res = Store.get(state.code);
+      const res = booking;
       $("#summary").innerHTML = head + `<p class="summary__meta">${D.range(res.checkIn, res.checkOut)} · ${res.nights} nights</p>
         <div class="summary__rows">${res.price.rows.map(row).join("")}</div>
         <div class="summary__total"><span>Paid</span><span>${money(res.payment.amount)}</span></div>
@@ -246,22 +250,20 @@
   /* ---------- Boot ---------- */
   renderGuests();
 
-  const confirmed = params.get("confirmed") && Store.get(params.get("confirmed"));
-  if (confirmed) {
-    Object.assign(state, { prop: confirmed.property, code: confirmed.code });
-    renderConfirm(confirmed); go(4);
-  } else if (params.get("pay") === "success") {
-    $("#processing").classList.add("is-open");
-    Payment.completeRedirect(params)
-      .then(({ draft, payment }) => finalize(draft, payment))
-      .catch((ex) => { note(esc(ex.message)); go(3); })
-      .finally(() => $("#processing").classList.remove("is-open"));
-  } else if (params.get("pay") === "fail") {
-    note(esc(params.get("message") || "The payment was cancelled or declined. You have not been charged."));
-    go(3);
+  const last = params.get("confirmed") && Bookings.last(params.get("confirmed"));
+  if (last) {
+    confirmed(last);
   } else {
     const step = state.step && state.step < 4 ? state.step : 1;
-    // don't resume past step 1 without valid dates
     go(validateStay(state.prop, state.checkIn, state.checkOut) ? 1 : step);
+    refreshAvailability();
+    // back from PortOne's payment page (mobile)
+    if (new URLSearchParams(location.search).get("paymentId")) {
+      $("#processing").classList.add("is-open");
+      Bookings.resumeRedirect()
+        .then((r) => r && confirmed(r.booking))
+        .catch((ex) => { note(esc(ex.message)); go(3); })
+        .finally(() => $("#processing").classList.remove("is-open"));
+    }
   }
 })();
