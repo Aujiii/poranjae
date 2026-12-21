@@ -14,7 +14,7 @@ window.PORANJAE_CONFIG = {
   // How far ahead guests can book (months from the current month)
   bookingWindowMonths: 12,
 
-  // Background photos for the slideshow. Drop files into assets/photos/
+  // Background photos for the slideshow. Files live in assets/photos/
   // using these names (or change the list). Missing files fall back to a
   // warm gradient, so the site still works before photos are added.
   photos: [
@@ -25,9 +25,10 @@ window.PORANJAE_CONFIG = {
     "assets/photos/slide-5.jpg",
     "assets/photos/slide-6.jpg",
     "assets/photos/slide-7.jpg",
-    "assets/photos/slide-8.jpg"
+    "assets/photos/slide-8.jpg",
+    "assets/photos/slide-9.jpg"
   ],
-  slideIntervalMs: 6000,
+  slideIntervalMs: 8000,
 
   properties: {
     "34": {
@@ -47,7 +48,7 @@ window.PORANJAE_CONFIG = {
       weekendNightly: 520000,       // Fri & Sat nights
       cleaningFee: 80000,           // once per stay
       weeklyDiscount: 0.10,         // 7+ nights
-      photo: "assets/photos/slide-1.jpg",
+      photo: "assets/photos/slide-7.jpg",
       // Nights the host has closed (YYYY-MM-DD). The host page adds to this
       // in the browser; list permanent closures here.
       blocked: []
@@ -69,7 +70,7 @@ window.PORANJAE_CONFIG = {
       weekendNightly: 520000,
       cleaningFee: 80000,
       weeklyDiscount: 0.10,
-      photo: "assets/photos/slide-5.jpg",
+      photo: "assets/photos/slide-9.jpg",
       blocked: []
     }
   },

@@ -205,17 +205,25 @@
     document.addEventListener("keydown", (e) => { if (e.key === "Escape") set(false); });
   }
 
+  // Photo paths are relative to the page, but a url() inside a CSS variable is
+  // resolved against the stylesheet (css/), so hand the browser absolute URLs.
+  const photoUrl = (src) => `url('${new URL(src, document.baseURI).href}')`;
+
   /** Background slideshow; returns controller {go(i), on(cb)} */
   function slideshow(el, { auto = true, photos = C.photos } = {}) {
-    el.innerHTML = photos.map((src) => `<div class="bg__slide" style="--photo:url('${src}')"></div>`).join("") + '<div class="bg__veil"></div>';
+    el.innerHTML = photos.map(() => '<div class="bg__slide"></div>').join("") + '<div class="bg__veil"></div>';
     const slides = [...el.querySelectorAll(".bg__slide")];
+    // Load photos as they're needed (current + next) instead of all at once.
+    const load = (n) => { const s = slides[(n + slides.length) % slides.length]; if (s && !s.dataset.loaded) { s.dataset.loaded = "1"; s.style.setProperty("--photo", photoUrl(photos[(n + slides.length) % slides.length])); } };
     let i = 0, timer = null; const subs = [];
     const go = (n) => {
       slides[i].classList.remove("is-active");
       i = (n + slides.length) % slides.length;
+      load(i); load(i + 1);
       slides[i].classList.add("is-active");
       subs.forEach((f) => f(i));
     };
+    load(0); load(1);
     const start = () => { if (auto && slides.length > 1) { clearInterval(timer); timer = setInterval(() => go(i + 1), C.slideIntervalMs); } };
     slides[0].classList.add("is-active");
     start();
@@ -227,7 +235,7 @@
     const idx = Math.max(0, C.photos.indexOf(src));
     // keep the nth-child fallback gradient matching the chosen photo
     el.innerHTML = Array.from({ length: idx }, () => '<div class="bg__slide" style="display:none"></div>').join("") +
-      `<div class="bg__slide" style="--photo:url('${src}')"></div><div class="bg__veil bg__veil--strong"></div>`;
+      `<div class="bg__slide" style="--photo:${photoUrl(src)}"></div><div class="bg__veil bg__veil--strong"></div>`;
   }
 
   function footer() {
@@ -242,5 +250,5 @@
 
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
-  window.PJ = { C, D, money, Store, quote, validateStay, refundFor, PAY_METHODS, payMethodsEnabled, chargeAmount, fmtCharge, icon, factsHTML, chrome, slideshow, staticBg, footer, esc };
+  window.PJ = { C, D, money, Store, quote, validateStay, refundFor, PAY_METHODS, payMethodsEnabled, chargeAmount, fmtCharge, icon, factsHTML, photoUrl, chrome, slideshow, staticBg, footer, esc };
 })();

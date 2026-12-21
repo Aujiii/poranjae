@@ -100,7 +100,7 @@
 
       document.getElementById("houses").innerHTML = Object.values(C.properties).map((p, i) => `
         <article class="house">
-          <div class="bg__slide" style="--photo:url('${p.photo}')"></div>
+          <div class="bg__slide" style="--photo:${PJ.photoUrl(p.photo)}"></div>
           <span class="eyebrow" style="color:rgba(255,255,255,.8)">${p.status === "open" ? "Open for booking" : "Coming soon"}</span>
           <h3>${p.name}</h3>
           ${p.status === "open"
