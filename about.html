@@ -30,6 +30,26 @@
           </div>
         </section>
 
+        <section class="about-section" id="name">
+          <div><span class="eyebrow" data-i18n>The name</span><h2 data-i18n>Poranjae, 抱卵齋</h2></div>
+          <div class="name-grid">
+            <div class="prose">
+              <p data-i18n>In Korean, <b>포란</b> (<i>poran</i>, 抱卵) is a biological term meaning “incubation” or “brooding”: the act of an animal keeping its eggs warm and protected until they hatch.</p>
+              <p data-i18n>In Korean architecture and naming, <b>재</b> (<i>jae</i>, 齋) is a Sino-Korean suffix used at the end of the names of houses, hanok, studies and halls. It means a quiet residence, a reading room or a retreat, not the everyday word for “house” itself.</p>
+              <p data-i18n>Together, Poranjae is a quiet house that keeps you warm and sheltered, a place to rest until you are ready to go out into the world again.</p>
+            </div>
+            <figure class="name-mark">
+              <div class="name-mark__logo" id="name-logo"></div>
+              <figcaption data-i18n>A nest drawn in a few loose strokes: the place where something is held warm until it is ready.</figcaption>
+              <ol class="name-chars">
+                <li><span class="name-chars__han">抱</span><span class="name-chars__ko">포 · po</span><span class="name-chars__en" data-i18n>to embrace, to hold close</span></li>
+                <li><span class="name-chars__han">卵</span><span class="name-chars__ko">란 · ran</span><span class="name-chars__en" data-i18n>egg</span></li>
+                <li><span class="name-chars__han">齋</span><span class="name-chars__ko">재 · jae</span><span class="name-chars__en" data-i18n>a quiet retreat, a study</span></li>
+              </ol>
+            </figure>
+          </div>
+        </section>
+
         <section class="about-section">
           <div><span class="eyebrow" data-i18n>Timeline</span><h2 data-i18n>Almost a century in one courtyard</h2></div>
           <ol class="timeline">
@@ -94,13 +114,14 @@
   <script src="js/core.js"></script>
   <script>
     (function () {
-      const { C, t, money, chrome, staticBg, footer, factsHTML, esc } = PJ;
+      const { C, t, money, chrome, staticBg, footer, factsHTML, esc, logo } = PJ;
+      document.getElementById("name-logo").innerHTML = logo("logo");
       chrome("about.html");
       footer();
       staticBg(document.getElementById("bg"), C.photos[1]);
 
       document.getElementById("houses").innerHTML = Object.values(C.properties).map((p, i) => `
-        <article class="house">
+        <article class="house${p.status === "open" ? "" : " house--soon"}">
           <div class="bg__slide" style="--photo:${PJ.photoUrl(p.photo)}"></div>
           <span class="eyebrow" style="color:rgba(255,255,255,.8)">${p.status === "open" ? t("Open for booking") : t("Coming soon")}</span>
           <h3>${t(p.name)}</h3>

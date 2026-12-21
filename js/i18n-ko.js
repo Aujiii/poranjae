@@ -271,6 +271,17 @@ window.PJ_I18N.ko = {
   "{amount} is on its way back to you.": "{amount}이(가) 환불될 예정입니다.",
   "Confirming payment…": "결제를 확인하는 중…",
 
+  /* ---- The name ---- */
+  "The name": "이름",
+  "Poranjae, 抱卵齋": "포란재, 抱卵齋",
+  "In Korean, <b>포란</b> (<i>poran</i>, 抱卵) is a biological term meaning “incubation” or “brooding”: the act of an animal keeping its eggs warm and protected until they hatch.": "<b>포란</b>(抱卵)은 생물학 용어로, 동물이 알이 부화할 때까지 따뜻하게 품어 지키는 일을 뜻합니다.",
+  "In Korean architecture and naming, <b>재</b> (<i>jae</i>, 齋) is a Sino-Korean suffix used at the end of the names of houses, hanok, studies and halls. It means a quiet residence, a reading room or a retreat, not the everyday word for “house” itself.": "<b>재</b>(齋)는 집, 한옥, 서재, 당호의 이름 끝에 붙는 한자어로, 일상적인 ‘집’이 아니라 조용히 머무는 거처, 글을 읽는 방, 물러나 쉬는 곳을 뜻합니다.",
+  "Together, Poranjae is a quiet house that keeps you warm and sheltered, a place to rest until you are ready to go out into the world again.": "그래서 포란재는 머무는 이를 따뜻하게 품어 주는 조용한 집, 다시 세상으로 나설 준비가 될 때까지 쉬어 가는 곳입니다.",
+  "A nest drawn in a few loose strokes: the place where something is held warm until it is ready.": "몇 개의 느슨한 선으로 그린 둥지. 무언가가 준비될 때까지 따뜻하게 품어 주는 자리입니다.",
+  "to embrace, to hold close": "안다, 품다",
+  "egg": "알",
+  "a quiet retreat, a study": "조용한 거처, 서재",
+
   /* ---- About page ---- */
   "Jongno, Seoul · Since 1934": "서울 종로 · 1934년부터",
   "A house that has watched Seoul change for almost a century, restored by hand so it can welcome guests for the next one.": "100년 가까이 서울의 변화를 지켜본 집을, 다음 100년의 손님을 맞을 수 있도록 손으로 되살렸습니다.",

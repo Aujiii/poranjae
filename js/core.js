@@ -270,7 +270,8 @@
     }
     const top = document.createElement("header");
     top.className = "topbar";
-    top.innerHTML = `<a class="topbar__logo" href="index.html" aria-label="Poranjae — ${t("Home")}">${logo("logo")}</a>
+    top.innerHTML = `<a class="topbar__name" href="index.html">Poranjae</a>
+      <a class="topbar__logo" href="index.html" aria-label="Poranjae — ${t("Home")}">${logo("logo")}</a>
       <button class="topbar__menu" aria-expanded="false" aria-controls="site-menu">${t("Menu")}</button>`;
     const menu = document.createElement("nav");
     menu.className = "menu"; menu.id = "site-menu"; menu.setAttribute("aria-label", "Site");
