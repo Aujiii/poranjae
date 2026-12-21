@@ -98,11 +98,19 @@ img { max-width: 100%; display: block; }
   background: var(--glass);
   backdrop-filter: blur(14px) saturate(1.1);
   -webkit-backdrop-filter: blur(14px) saturate(1.1);
-  border-radius: 0 0 var(--radius-xl) var(--radius-xl);
   color: var(--white);
   transition: transform .7s var(--ease);
 }
-.topbar.is-tucked { transform: translateY(-115%); }
+.topbar.is-tucked { transform: translateY(-130%); }
+/* Giwa edge: a row of arched roof-tile ends cut from the same glass */
+.topbar::after {
+  content: ""; position: absolute; left: 0; right: 0; top: 100%;
+  height: var(--tile-h, 22px); pointer-events: none;
+  background: var(--glass);
+  backdrop-filter: blur(14px) saturate(1.1); -webkit-backdrop-filter: blur(14px) saturate(1.1);
+  -webkit-mask: radial-gradient(ellipse 50% 58% at 50% 100%, transparent 96%, #000 100%) 0 0 / var(--tile-w, 66px) 100% round no-repeat;
+          mask: radial-gradient(ellipse 50% 58% at 50% 100%, transparent 96%, #000 100%) 0 0 / var(--tile-w, 66px) 100% round no-repeat;
+}
 .topbar__name, .topbar__menu {
   font-family: var(--serif); font-weight: 600; font-size: 31px; letter-spacing: .04em;
   text-transform: uppercase; text-decoration: none; background: none; border: 0; padding: 0;
@@ -850,7 +858,7 @@ img { max-width: 100%; display: block; }
 
 /* Tablet portrait: stacked, centred column */
 @media (max-width: 960px) {
-  .topbar { height: 84px; padding: 0 30px; }
+  .topbar { height: 84px; padding: 0 30px; --tile-w: 54px; --tile-h: 18px; }
   .topbar__name, .topbar__menu { font-size: 24px; }
   .topbar__logo .logo { height: 42px; }
   .menu__close { top: 26px; right: 30px; font-size: 24px; }
@@ -892,7 +900,7 @@ img { max-width: 100%; display: block; }
 /* Phones */
 @media (max-width: 600px) {
   .frame, .topbar, .hero { width: calc(100% - 40px); }
-  .topbar { height: 68px; padding: 0 22px; border-radius: 0 0 24px 24px; }
+  .topbar { height: 68px; padding: 0 22px; --tile-w: 40px; --tile-h: 14px; }
   .topbar__name, .topbar__menu { font-size: 19px; }
   .topbar__logo .logo { height: 36px; }
   .menu__logo .logo { height: 54px; margin-bottom: 12px; }
