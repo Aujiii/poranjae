@@ -89,7 +89,7 @@
   }
   let pinned = false, hoverOff = false, closeT = null;
   function setOpen(open) {
-    clearTimeout(closeT);
+    clearTimeout(closeT); closeT = null;
     stayEl.classList.toggle("is-open", open);
     dock.setAttribute("aria-expanded", open);
     dock.setAttribute("aria-label", t(open ? "Hide booking panel" : "Show booking panel"));
@@ -98,19 +98,29 @@
   }
   panel.addEventListener("transitionend", (e) => { if (e.target === panel && stayEl.classList.contains("is-open")) stayEl.classList.add("is-settled"); });
   const canHover = matchMedia("(hover: hover) and (pointer: fine)");
-  stayEl.addEventListener("mouseenter", () => { if (canHover.matches && !hoverOff) setOpen(true); });
-  stayEl.addEventListener("mouseleave", () => {
-    hoverOff = false;
-    if (canHover.matches && !pinned) closeT = setTimeout(() => setOpen(false), 450);
+  const isOpen = () => stayEl.classList.contains("is-open");
+  const inside = (el) => !!(el && el.closest && el.closest("#stay-panel, #dock"));
+  // Hover opens only from the bar itself, not the space around it.
+  dock.addEventListener("pointerenter", (e) => {
+    if (e.pointerType === "mouse" && canHover.matches && !hoverOff && !isOpen()) setOpen(true);
   });
+  dock.addEventListener("pointerleave", () => { hoverOff = false; });
+  // Opened by hover: closes once the cursor is outside the panel and the bar.
+  document.addEventListener("pointermove", (e) => {
+    if (e.pointerType !== "mouse" || !isOpen() || pinned) return;
+    if (inside(e.target)) { clearTimeout(closeT); closeT = null; }
+    else if (!closeT) closeT = setTimeout(() => { closeT = null; if (!pinned) setOpen(false); }, 180);
+  });
+  document.documentElement.addEventListener("mouseleave", () => { if (isOpen() && !pinned) setOpen(false); });
+  // Opened by a click or tap: stays open until a click outside.
   dock.addEventListener("click", () => {
-    if (stayEl.classList.contains("is-open") && pinned) { setOpen(false); hoverOff = true; return; }
+    if (isOpen() && pinned) { setOpen(false); hoverOff = true; return; } // the bar's arrow closes it too
     pinned = true; setOpen(true);
   });
   // a click anywhere inside the open panel keeps it open
   panel.addEventListener("pointerdown", () => { pinned = true; });
   document.addEventListener("keydown", (e) => { if (e.key === "Escape" && stayEl.classList.contains("is-open")) { setOpen(false); dock.focus(); } });
-  document.addEventListener("pointerdown", (e) => { if (pinned && !stayEl.contains(e.target)) setOpen(false); });
+  document.addEventListener("pointerdown", (e) => { if (isOpen() && !inside(e.target)) setOpen(false); });
   dockState(); setOpen(false);
 
   cta.addEventListener("click", () => {
