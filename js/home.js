@@ -87,22 +87,57 @@
     setTimeout(() => { location.href = "booking.html?" + q.toString(); }, 140);
   });
 
-  /* Photo rail (homepage gallery preview) */
+  /* Photo rail: the photo in focus is large, the rest step down in size.
+     Drag or swipe to move; arrows and keyboard focus work too. */
   const rail = document.getElementById("rail");
   if (rail) {
+    const stage = document.getElementById("rail-stage");
     const pics = C.gallery || [];
-    rail.innerHTML = pics.map((p, i) => `<li class="rail__card"><a href="gallery.html#photo-${i + 1}">
-        <img src="${esc(p.src)}" alt="" loading="lazy" decoding="async">
+    const pad = (n) => String(n).padStart(2, "0");
+    rail.innerHTML = pics.map((p, i) => `<li class="rail__card"><a href="gallery.html#photo-${i + 1}" draggable="false">
+        <img src="${esc(p.src)}" alt="" loading="lazy" decoding="async" draggable="false">
         <span>${esc(t(p.caption))}</span></a></li>`).join("") +
-      `<li class="rail__card rail__card--more"><a href="gallery.html"><span>${esc(t("View the gallery"))}</span>${icon.chevR}</a></li>`;
-    const step = () => (rail.querySelector(".rail__card")?.offsetWidth || 300) + 20;
+      `<li class="rail__card rail__card--more"><a href="gallery.html" draggable="false"><span>${esc(t("View the gallery"))}</span>${icon.chevR}</a></li>`;
+    const cards = [...rail.children];
     const prev = document.getElementById("rail-prev"), next = document.getElementById("rail-next");
+    const num = document.getElementById("rail-n");
+    document.getElementById("rail-total").textContent = ` / ${pad(pics.length)}`;
     prev.innerHTML = icon.chevL; prev.setAttribute("aria-label", t("Previous photo"));
     next.innerHTML = icon.chevR; next.setAttribute("aria-label", t("Next photo"));
-    prev.addEventListener("click", () => rail.scrollBy({ left: -step(), behavior: "smooth" }));
-    next.addEventListener("click", () => rail.scrollBy({ left: step(), behavior: "smooth" }));
-    const ends = () => { prev.disabled = rail.scrollLeft < 4; next.disabled = rail.scrollLeft + rail.clientWidth > rail.scrollWidth - 4; };
-    rail.addEventListener("scroll", ends, { passive: true }); addEventListener("resize", ends); ends();
+    let cur = 0, x0 = null, dx = 0, dragged = false;
+    const go = (i) => {
+      cur = Math.max(0, Math.min(cards.length - 1, i));
+      rail.style.setProperty("--i", cur);
+      cards.forEach((c, n) => c.classList.toggle("is-active", n === cur));
+      num.textContent = pad(Math.min(cur + 1, pics.length));
+      prev.disabled = cur === 0; next.disabled = cur === cards.length - 1;
+    };
+    // line the focused card up with the page's text column
+    const edge = () => stage.style.setProperty("--edge", Math.round(document.querySelector(".rail__head").getBoundingClientRect().left) + "px");
+    addEventListener("resize", edge); edge(); go(0);
+    prev.addEventListener("click", () => go(cur - 1));
+    next.addEventListener("click", () => go(cur + 1));
+    rail.addEventListener("focusin", (e) => { if (x0 != null) return; const c = e.target.closest(".rail__card"); if (c) go(cards.indexOf(c)); });
+
+    stage.addEventListener("pointerdown", (e) => { if (e.button || e.target.closest(".rail__side")) return; x0 = e.clientX; dx = 0; dragged = false; });
+    addEventListener("pointermove", (e) => {
+      if (x0 == null) return;
+      dx = e.clientX - x0;
+      if (!dragged && Math.abs(dx) > 6) { dragged = true; rail.classList.add("is-dragging"); }
+      if (dragged) rail.style.setProperty("--drag", `${dx * 0.9}px`);
+    });
+    const end = () => {
+      if (x0 == null) return;
+      x0 = null; rail.classList.remove("is-dragging"); rail.style.setProperty("--drag", "0px");
+      if (dragged && Math.abs(dx) > 50) go(cur + (dx < 0 ? 1 : -1) * Math.max(1, Math.round(Math.abs(dx) / 420)));
+    };
+    addEventListener("pointerup", end); addEventListener("pointercancel", end);
+    rail.addEventListener("click", (e) => {
+      const c = e.target.closest(".rail__card"); if (!c) return;
+      if (dragged) { e.preventDefault(); dragged = false; return; }
+      const n = cards.indexOf(c);
+      if (n !== cur) { e.preventDefault(); go(n); } // a side card comes into focus first
+    });
   }
 
   /* Bottom sheet tab */

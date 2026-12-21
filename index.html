@@ -74,9 +74,14 @@
     <div class="rail">
       <div class="frame rail__head">
         <div><span class="eyebrow" data-i18n>Gallery</span><h2 data-i18n>Explore the house</h2></div>
-        <div class="rail__nav"><button type="button" class="rail__btn" id="rail-prev"></button><button type="button" class="rail__btn" id="rail-next"></button></div>
       </div>
-      <ul class="rail__track" id="rail"></ul>
+      <div class="rail__stage" id="rail-stage">
+        <ul class="rail__track" id="rail"></ul>
+        <div class="rail__side">
+          <p class="rail__count" aria-live="polite"><b id="rail-n">01</b><span id="rail-total"></span></p>
+          <div class="rail__nav"><button type="button" class="rail__btn" id="rail-prev"></button><button type="button" class="rail__btn" id="rail-next"></button></div>
+        </div>
+      </div>
     </div>
 
     <section class="band">

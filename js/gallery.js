@@ -12,7 +12,7 @@
       <button type="button" class="gallery__open" data-i="${i}" aria-label="${esc(t("Open photo {n}", { n: i + 1 }))}">
         <img src="${esc(p.src)}" alt="${esc(t(p.caption))}" loading="${i < 3 ? "eager" : "lazy"}" decoding="async">
       </button>
-      ${p.caption ? `<p class="gallery__cap">${esc(t(p.caption))}</p>` : ""}
+      <p class="gallery__cap"><b>${String(i + 1).padStart(2, "0")}</b><span>${esc(t(p.caption))}</span></p>
     </li>`).join("");
 
   // Photos ease in as they scroll into view

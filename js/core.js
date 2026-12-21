@@ -312,7 +312,7 @@
      visitors who ask for reduced motion. */
   const HEADINGS = ".about-hero h1, .about-section h2, .split h2, .rail__head h2, .band h2, .cta-band h2";
   const BLOCKS = [".about-section > :not(:first-child)", ".split__text > :not(h2)", ".split__media",
-    ".rail__track", ".cta-band > :not(h2)", ".band__inner > :not(h2)", ".about-hero p", ".about-hero .eyebrow"].join(",");
+    ".rail__stage", ".cta-band > :not(h2)", ".band__inner > :not(h2)", ".about-hero p", ".about-hero .eyebrow"].join(",");
 
   function splitLetters(h) {
     if (h.dataset.split) return;
