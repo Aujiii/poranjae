@@ -80,5 +80,10 @@ Run the server tests with `cd server && npm test`. They use a stand-in for PortO
 
 ## Customize
 - Prices, fees, minimum and maximum stay, cancellation policy and the date-change cutoff are all in `js/config.js`.
-- Photos go in `assets/photos/` as `slide-1.jpg` … `slide-8.jpg`. Until then, gradients are shown.
+- Photos are in `assets/photos/` (`slide-1.jpg` … `slide-9.jpg`). `slideFirst` sets the opening photo; the rest are shuffled.
+- Logo: `assets/logo.svg` (also drawn inline in the top bar, menu and footer, and used as the favicon via `assets/favicon.svg`).
+- Guests: `baseGuests` (6) are included in the rate; up to `maxGuests` (8) can book, paying `extraGuestFee` per extra guest per night.
+- Languages: English and Korean, switchable in the menu. Korean text is in `js/i18n-ko.js`, keyed by the English text. **Have a native speaker review it before launch.** The host page stays in English.
+- Currencies: the menu lets guests view prices in KRW, USD, EUR, JPY or CNY using the placeholder rates in `displayCurrencies`. This is display only; guests are always charged in KRW, and the summary says so.
+- Contact details, including the Instagram link, are in `contact`.
 - Poranjae 36: set `status: "open"` and fill in its details when it's ready.

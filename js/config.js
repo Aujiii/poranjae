@@ -6,6 +6,22 @@
 window.PORANJAE_CONFIG = {
   currency: "KRW",
   locale: "en-US",
+
+  // Languages offered in the menu. Translations live in js/i18n-ko.js.
+  languages: [
+    { code: "en", label: "English", locale: "en-US" },
+    { code: "ko", label: "한국어", locale: "ko-KR" }
+  ],
+  // Currencies guests can view prices in (menu → Currency). Display only:
+  // guests are always charged in KRW. rate = Korean won per 1 unit.
+  // Placeholder rates — update them now and then.
+  displayCurrencies: {
+    KRW: { symbol: "₩", rate: 1 },
+    USD: { symbol: "$", rate: 1400 },
+    EUR: { symbol: "€", rate: 1500 },
+    JPY: { symbol: "¥", rate: 9.4 },
+    CNY: { symbol: "¥", rate: 195 }
+  },
   timezone: "Asia/Seoul",
 
   checkInTime: "15:00",
@@ -44,8 +60,8 @@ window.PORANJAE_CONFIG = {
       bedrooms: 3,
       bathrooms: 3,
       sizeSqm: 112,
-      maxGuests: 6,
-      baseGuests: 4,                // guests included in the nightly rate
+      maxGuests: 8,                 // absolute maximum (infants not counted)
+      baseGuests: 6,                // guests included in the nightly rate; 7–8 pay extraGuestFee
       extraGuestFee: 30000,         // per extra guest, per night
       minNights: 2,
       maxNights: 28,
@@ -66,8 +82,8 @@ window.PORANJAE_CONFIG = {
       bedrooms: null,
       bathrooms: null,
       sizeSqm: null,
-      maxGuests: 6,
-      baseGuests: 4,
+      maxGuests: 8,
+      baseGuests: 6,
       extraGuestFee: 30000,
       minNights: 2,
       maxNights: 28,
@@ -124,7 +140,8 @@ window.PORANJAE_CONFIG = {
   contact: {
     email: "stay@poranjae.example",  // replace with the real address
     phone: "+82 10-0000-0000",       // replace
-    address: "Jongno-gu, Seoul"
+    address: "Jongno-gu, Seoul",
+    instagram: { handle: "@poranjae1934", url: "https://www.instagram.com/poranjae1934" }
   },
 
   // Host page passcode for DEMO mode only (hides the page from casual

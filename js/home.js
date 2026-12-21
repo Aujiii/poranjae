@@ -1,5 +1,5 @@
 (function () {
-  const { C, D, icon, factsHTML, chrome, slideshow, footer, RangeCalendar, Bookings } = window.PJ;
+  const { C, D, t, icon, factsHTML, chrome, slideshow, footer, RangeCalendar, Bookings } = window.PJ;
   chrome("index.html");
   footer();
 
@@ -12,7 +12,7 @@
   const show = slideshow(document.getElementById("bg"), { photos: order });
   const dots = document.getElementById("dots");
   dots.innerHTML = Array.from({ length: show.count }, (_, i) =>
-    `<button role="tab" aria-label="Photo ${i + 1}" class="${i === 0 ? "is-active" : ""}"></button>`).join("");
+    `<button role="tab" aria-label="${t("Photo {n}", { n: i + 1 })}" class="${i === 0 ? "is-active" : ""}"></button>`).join("");
   const dotEls = [...dots.children];
   show.on((i) => dotEls.forEach((d, j) => { d.classList.toggle("is-active", j === i); d.setAttribute("aria-selected", j === i); }));
   dotEls.forEach((d, i) => d.addEventListener("click", () => show.go(i)));
@@ -51,13 +51,13 @@
     toggle.dataset.active = id;
     toggle.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.prop === id));
     const open = p.status === "open";
-    if (open) { lead.textContent = p.lead; facts.innerHTML = factsHTML(p); }
+    if (open) { lead.textContent = t(p.lead); facts.innerHTML = factsHTML(p); }
     if (first) {
       infoOpen.classList.toggle("is-hidden", !open); infoSoon.classList.toggle("is-hidden", open);
     } else open ? swap(infoOpen, infoSoon) : swap(infoSoon, infoOpen);
     bookCard.classList.toggle("is-soon", !open);
     cta.disabled = !open;
-    cta.textContent = open ? "Book Your Stay" : "Coming Soon...";
+    cta.textContent = open ? t("Book Your Stay") : t("Coming Soon...");
     if (open) {
       cal.setProperty(id);
       Bookings.loadAvailability(id).then(() => cal.refresh()).catch(() => {}); // booking page re-checks anyway
@@ -69,7 +69,17 @@
     if (b && b.dataset.prop !== prop) setProp(b.dataset.prop);
   });
 
+  /* Phones: the calendar stays folded away until "Book Your Stay" is tapped. */
+  const phone = matchMedia("(max-width: 600px)");
+  const fold = () => bookCard.classList.toggle("is-folded", phone.matches && !bookCard.dataset.opened);
+  phone.addEventListener("change", fold); fold();
+
   cta.addEventListener("click", () => {
+    if (bookCard.classList.contains("is-folded")) {
+      bookCard.dataset.opened = "1"; fold();
+      setTimeout(() => bookCard.scrollIntoView({ behavior: "smooth", block: "start" }), 120);
+      return;
+    }
     const q = new URLSearchParams({ house: prop });
     if (stay.checkIn) q.set("in", stay.checkIn);
     if (stay.checkOut) q.set("out", stay.checkOut);
@@ -80,6 +90,7 @@
   /* Bottom sheet tab */
   const sheet = document.getElementById("sheet");
   sheet.innerHTML = icon.chevD;
+  sheet.setAttribute("aria-label", t("Scroll to more"));
   sheet.addEventListener("click", () => document.getElementById("more").scrollIntoView({ behavior: "smooth" }));
   const io = new IntersectionObserver(([e]) => { sheet.style.opacity = e.isIntersecting ? "0" : "1"; sheet.style.pointerEvents = e.isIntersecting ? "none" : ""; });
   io.observe(document.getElementById("more"));

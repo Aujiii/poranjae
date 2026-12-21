@@ -15,15 +15,15 @@
   <div class="page">
     <main class="frame inner">
       <div class="inner__head">
-        <h1>Book Your Stay</h1>
+        <h1 data-i18n>Book Your Stay</h1>
         <p id="head-sub">Poranjae 34 · Jongno, Seoul</p>
       </div>
 
       <ol class="steps" id="steps">
-        <li data-step="1"><b>1</b>Stay</li>
-        <li data-step="2"><b>2</b>Details</li>
-        <li data-step="3"><b>3</b>Payment</li>
-        <li data-step="4"><b>4</b>Confirmed</li>
+        <li data-step="1" data-i18n><b>1</b>Stay</li>
+        <li data-step="2" data-i18n><b>2</b>Details</li>
+        <li data-step="3" data-i18n><b>3</b>Payment</li>
+        <li data-step="4" data-i18n><b>4</b>Confirmed</li>
       </ol>
 
       <div class="book-layout" id="layout">
@@ -32,48 +32,48 @@
 
           <!-- STEP 1: dates & guests -->
           <form class="step" data-step="1" novalidate>
-            <h2 class="section-title">Your stay</h2>
-            <p class="section-sub">Check-in from <span data-ci></span> · Check-out by <span data-co></span></p>
+            <h2 class="section-title" data-i18n>Your stay</h2>
+            <p class="section-sub" data-i18n>Check-in from <span data-ci></span> · Check-out by <span data-co></span></p>
             <div class="two-col">
               <div id="cal"></div>
               <div>
-                <div class="label eyebrow" style="margin-bottom:10px">Guests</div>
+                <div class="label eyebrow" style="margin-bottom:10px" data-i18n>Guests</div>
                 <div class="counter-list" id="guests"></div>
                 <p class="section-sub" style="margin:14px 0 0" id="guest-note"></p>
               </div>
             </div>
             <div class="step-actions">
-              <a class="link-back" href="index.html">Back to home</a>
-              <button type="submit" class="btn btn--md" id="to-2">Continue</button>
+              <a class="link-back" href="index.html" data-i18n>Back to home</a>
+              <button type="submit" class="btn btn--md" id="to-2" data-i18n>Continue</button>
             </div>
           </form>
 
           <!-- STEP 2: guest details -->
           <form class="step" data-step="2" novalidate hidden>
-            <h2 class="section-title">Guest details</h2>
-            <p class="section-sub">We'll send your confirmation and check-in guide to this email.</p>
+            <h2 class="section-title" data-i18n>Guest details</h2>
+            <p class="section-sub" data-i18n>We'll send your confirmation and check-in guide to this email.</p>
             <div class="field-grid">
-              <div class="field"><label for="f-first">First name</label><input id="f-first" name="firstName" autocomplete="given-name" required><span class="error"></span></div>
-              <div class="field"><label for="f-last">Last name</label><input id="f-last" name="lastName" autocomplete="family-name" required><span class="error"></span></div>
-              <div class="field"><label for="f-email">Email</label><input id="f-email" name="email" type="email" autocomplete="email" required><span class="error"></span></div>
-              <div class="field"><label for="f-phone">Phone (with country code)</label><input id="f-phone" name="phone" type="tel" autocomplete="tel" placeholder="+82 10 1234 5678" required><span class="error"></span></div>
-              <div class="field"><label for="f-country">Country of residence</label>
+              <div class="field"><label for="f-first" data-i18n>First name</label><input id="f-first" name="firstName" autocomplete="given-name" required><span class="error"></span></div>
+              <div class="field"><label for="f-last" data-i18n>Last name</label><input id="f-last" name="lastName" autocomplete="family-name" required><span class="error"></span></div>
+              <div class="field"><label for="f-email" data-i18n>Email</label><input id="f-email" name="email" type="email" autocomplete="email" required><span class="error"></span></div>
+              <div class="field"><label for="f-phone" data-i18n>Phone (with country code)</label><input id="f-phone" name="phone" type="tel" autocomplete="tel" data-i18n-attr="placeholder" placeholder="+82 10 1234 5678" required><span class="error"></span></div>
+              <div class="field"><label for="f-country" data-i18n>Country of residence</label>
                 <select id="f-country" name="country" autocomplete="country-name">
-                  <option>South Korea</option><option>United States</option><option>Japan</option><option>China</option><option>Taiwan</option><option>Hong Kong</option><option>Singapore</option><option>United Kingdom</option><option>Germany</option><option>France</option><option>Australia</option><option>Canada</option><option>Other</option>
+                  <option value="South Korea" data-i18n>South Korea</option><option value="United States" data-i18n>United States</option><option value="Japan" data-i18n>Japan</option><option value="China" data-i18n>China</option><option value="Taiwan" data-i18n>Taiwan</option><option value="Hong Kong" data-i18n>Hong Kong</option><option value="Singapore" data-i18n>Singapore</option><option value="United Kingdom" data-i18n>United Kingdom</option><option value="Germany" data-i18n>Germany</option><option value="France" data-i18n>France</option><option value="Australia" data-i18n>Australia</option><option value="Canada" data-i18n>Canada</option><option value="Other" data-i18n>Other</option>
                 </select>
               </div>
-              <div class="field"><label for="f-arrival">Estimated arrival</label>
+              <div class="field"><label for="f-arrival" data-i18n>Estimated arrival</label>
                 <select id="f-arrival" name="arrival">
-                  <option value="">Not sure yet</option><option>15:00 – 16:00</option><option>16:00 – 18:00</option><option>18:00 – 20:00</option><option>20:00 – 22:00</option><option>After 22:00</option>
+                  <option value="" data-i18n>Not sure yet</option><option value="15:00 – 16:00" data-i18n>15:00 – 16:00</option><option value="16:00 – 18:00" data-i18n>16:00 – 18:00</option><option value="18:00 – 20:00" data-i18n>18:00 – 20:00</option><option value="20:00 – 22:00" data-i18n>20:00 – 22:00</option><option value="After 22:00" data-i18n>After 22:00</option>
                 </select>
               </div>
-              <div class="field field--full"><label for="f-req">Special requests <span style="font-weight:400;color:#888">(optional)</span></label><textarea id="f-req" name="requests" placeholder="Celebrations, dietary needs, crib, early check-in…"></textarea></div>
-              <label class="check field--full"><input type="checkbox" name="rules" required> <span>I have read the <a href="about.html#rules" target="_blank">house rules</a>: no smoking anywhere on the property, quiet hours 22:00–08:00, no parties or events, shoes off indoors.</span></label>
+              <div class="field field--full"><label for="f-req" data-i18n>Special requests <span style="font-weight:400;color:#888">(optional)</span></label><textarea id="f-req" name="requests" data-i18n-attr="placeholder" placeholder="Celebrations, dietary needs, crib, early check-in…"></textarea></div>
+              <label class="check field--full"><input type="checkbox" name="rules" required> <span data-i18n>I have read the <a href="about.html#rules" target="_blank">house rules</a>: no smoking anywhere on the property, quiet hours 22:00–08:00, no parties or events, shoes off indoors.</span></label>
               <span class="error field--full" data-err="rules" style="font-family:var(--sans);font-size:13px;color:var(--danger)"></span>
             </div>
             <div class="step-actions">
-              <button type="button" class="link-back" data-back="1">Back</button>
-              <button type="submit" class="btn btn--md">Continue to payment</button>
+              <button type="button" class="link-back" data-back="1" data-i18n>Back</button>
+              <button type="submit" class="btn btn--md" data-i18n>Continue to payment</button>
             </div>
           </form>
 
@@ -81,21 +81,21 @@
           <form class="step" data-step="3" novalidate hidden>
             <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:14px;flex-wrap:wrap">
               <div>
-                <h2 class="section-title">Payment</h2>
-                <p class="section-sub">Full payment secures your dates.</p>
+                <h2 class="section-title" data-i18n>Payment</h2>
+                <p class="section-sub" data-i18n>Full payment secures your dates.</p>
               </div>
-              <span class="demo-badge" id="demo-badge" hidden>Demo mode · no charge</span>
+              <span class="demo-badge" id="demo-badge" hidden data-i18n>Demo mode · no charge</span>
             </div>
             <div id="pay-groups"></div>
             <div class="pay-panel">
-              <h4 id="pay-title">Secure payment window</h4>
-              <div id="pay-copy">When you press Pay, a secure payment window opens. Your card details go straight to the payment provider and never touch this site.</div>
+              <h4 id="pay-title" data-i18n>Secure payment window</h4>
+              <div id="pay-copy" data-i18n>When you press Pay, a secure payment window opens. Your card details go straight to the payment provider and never touch this site.</div>
               <dl id="pay-dl"></dl>
             </div>
-            <label class="check" style="margin-top:24px"><input type="checkbox" name="policy" required> <span>I agree to the cancellation policy shown in the summary and authorise the full payment of <b id="pay-amt-inline"></b>.</span></label>
+            <label class="check" style="margin-top:24px"><input type="checkbox" name="policy" required> <span data-i18n>I agree to the cancellation policy shown in the summary and authorise the full payment of <b id="pay-amt-inline"></b>.</span></label>
             <span class="error" data-err="policy" style="display:block;font-family:var(--sans);font-size:13px;color:var(--danger);margin-top:6px"></span>
             <div class="step-actions">
-              <button type="button" class="link-back" data-back="2">Back</button>
+              <button type="button" class="link-back" data-back="2" data-i18n>Back</button>
               <button type="submit" class="btn btn--md" id="pay-btn">Pay</button>
             </div>
           </form>
@@ -112,10 +112,11 @@
   </div>
 
   <div class="processing" id="processing" role="alertdialog" aria-modal="true" aria-label="Processing payment">
-    <div class="processing__box"><div class="spinner"></div><p>Processing payment…</p></div>
+    <div class="processing__box"><div class="spinner"></div><p data-i18n>Processing payment…</p></div>
   </div>
 
   <script src="js/config.js"></script>
+  <script src="js/i18n-ko.js"></script>
   <script src="js/core.js"></script>
   <script src="js/calendar.js"></script>
   <script src="js/bookings.js"></script>

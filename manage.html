@@ -14,19 +14,19 @@
   <div class="page">
     <main class="frame inner manage-wrap">
       <div class="inner__head">
-        <h1>Manage Reservation</h1>
-        <p>Change your dates, update your details or cancel.</p>
+        <h1 data-i18n>Manage Reservation</h1>
+        <p data-i18n>Change your dates, update your details or cancel.</p>
       </div>
 
       <form class="card lookup" id="lookup" novalidate>
         <div id="lookup-flash"></div>
-        <h2 class="section-title">Find your booking</h2>
-        <p class="section-sub">Use the code from your confirmation (e.g. PJ-7K2QXM) and the email you booked with.</p>
+        <h2 class="section-title" data-i18n>Find your booking</h2>
+        <p class="section-sub" data-i18n>Use the code from your confirmation (e.g. PJ-7K2QXM) and the email you booked with.</p>
         <div class="field-grid">
-          <div class="field field--full"><label for="l-code">Reservation code</label><input id="l-code" name="code" autocomplete="off" style="text-transform:uppercase;letter-spacing:.08em" required></div>
-          <div class="field field--full"><label for="l-email">Email</label><input id="l-email" name="email" type="email" autocomplete="email" required></div>
+          <div class="field field--full"><label for="l-code" data-i18n>Reservation code</label><input id="l-code" name="code" autocomplete="off" style="text-transform:uppercase;letter-spacing:.08em" required></div>
+          <div class="field field--full"><label for="l-email" data-i18n>Email</label><input id="l-email" name="email" type="email" autocomplete="email" required></div>
         </div>
-        <div class="step-actions" style="justify-content:flex-end"><button class="btn btn--md" type="submit">Find Reservation</button></div>
+        <div class="step-actions" style="justify-content:flex-end"><button class="btn btn--md" type="submit" data-i18n>Find Reservation</button></div>
       </form>
 
       <section class="card res-card" id="res" hidden></section>
@@ -34,10 +34,11 @@
   </div>
 
   <div class="processing" id="processing" role="alertdialog" aria-modal="true" aria-label="Processing">
-    <div class="processing__box"><div class="spinner"></div><p id="processing-msg">Processing…</p></div>
+    <div class="processing__box"><div class="spinner"></div><p id="processing-msg" data-i18n>Processing…</p></div>
   </div>
 
   <script src="js/config.js"></script>
+  <script src="js/i18n-ko.js"></script>
   <script src="js/core.js"></script>
   <script src="js/calendar.js"></script>
   <script src="js/bookings.js"></script>

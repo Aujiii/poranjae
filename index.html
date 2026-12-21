@@ -21,20 +21,22 @@
           <ul class="facts" id="facts"></ul>
         </div>
         <div class="panel-swap hero__soon is-hidden" id="info-soon">
-          <p>Dreaming it. Building it. Almost Ready.</p>
-          <p>A New Chapter is Taking Shape.</p>
+          <p data-i18n>Dreaming it. Building it. Almost Ready.</p>
+          <p data-i18n>A New Chapter is Taking Shape.</p>
         </div>
 
         <div class="toggle hero__toggle" id="toggle" data-active="34" role="group" aria-label="Choose a house">
           <span class="toggle__thumb" aria-hidden="true"></span>
-          <button type="button" data-prop="34" aria-pressed="true"><span>Poranjae 34</span></button>
-          <button type="button" data-prop="36" aria-pressed="false"><span>Poranjae 36</span></button>
+          <button type="button" data-prop="34" aria-pressed="true"><span data-i18n>Poranjae 34</span></button>
+          <button type="button" data-prop="36" aria-pressed="false"><span data-i18n>Poranjae 36</span></button>
         </div>
       </section>
 
       <section class="hero__book card" id="book">
-        <h1 class="hero__title">Select your travel dates</h1>
-        <div id="cal"></div>
+        <div class="hero__reveal" id="reveal"><div>
+          <h1 class="hero__title" data-i18n>Select your travel dates</h1>
+          <div id="cal"></div>
+        </div></div>
         <button type="button" class="btn hero__cta" id="cta">Book Your Stay</button>
       </section>
     </main>
@@ -47,13 +49,13 @@
   <section class="below" id="more">
     <div class="frame">
       <div class="about-section" style="border:0;padding-top:0">
-        <div><span class="eyebrow">Poranjae</span><h2>A hanok from 1934, given a second life.</h2></div>
+        <div><span class="eyebrow" data-i18n>Poranjae</span><h2 data-i18n>A hanok from 1934, given a second life.</h2></div>
         <div class="prose">
-          <p>Two neighbouring houses in Jongno, restored by hand with red pine, clay, hanji and giwa tiles. Poranjae 34 is open for guests now; Poranjae 36 is taking shape.</p>
+          <p data-i18n>Two neighbouring houses in Jongno, restored by hand with red pine, clay, hanji and giwa tiles. Poranjae 34 is open for guests now; Poranjae 36 is taking shape.</p>
           <p style="display:flex;gap:14px;flex-wrap:wrap;margin-top:28px">
-            <a class="btn btn--md" href="booking.html">Book Your Stay</a>
-            <a class="btn btn--md btn--ghost" href="about.html">Our Story</a>
-            <a class="btn btn--md btn--ghost" href="manage.html">Manage Reservation</a>
+            <a class="btn btn--md" href="booking.html" data-i18n>Book Your Stay</a>
+            <a class="btn btn--md btn--ghost" href="about.html" data-i18n>Our Story</a>
+            <a class="btn btn--md btn--ghost" href="manage.html" data-i18n>Manage Reservation</a>
           </p>
         </div>
       </div>
@@ -61,6 +63,7 @@
   </section>
 
   <script src="js/config.js"></script>
+  <script src="js/i18n-ko.js"></script>
   <script src="js/core.js"></script>
   <script src="js/calendar.js"></script>
   <script src="js/bookings.js"></script>

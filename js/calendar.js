@@ -4,9 +4,9 @@
    mode "toggle": click nights on/off (host page, closing dates).
    ========================================================== */
 (function () {
-  const { C, D, Store, icon } = window.PJ;
-  const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
-  const DOW = ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"];
+  const { C, D, t, Store, icon } = window.PJ;
+  const monthName = (y, m) => new Date(y, m, 1).toLocaleDateString(C.locale, { month: "long" });
+  const DOW = ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"].map((d) => t(d));
 
   class RangeCalendar {
     constructor(el, opts) {
@@ -88,22 +88,22 @@
       const prevOk = this.month > this.minMonth, nextOk = this.month < this.maxMonth;
       this.el.innerHTML = `
         <div class="cal__head">
-          <button type="button" class="cal__nav" data-nav="-1" aria-label="Previous month" ${prevOk ? "" : "disabled"}>${icon.chevL}</button>
-          <div class="cal__title" aria-live="polite">${MONTHS[m]}${showYear ? `<small>${y}</small>` : ""}</div>
-          <button type="button" class="cal__nav" data-nav="1" aria-label="Next month" ${nextOk ? "" : "disabled"}>${icon.chevR}</button>
+          <button type="button" class="cal__nav" data-nav="-1" aria-label="${t("Previous month")}" ${prevOk ? "" : "disabled"}>${icon.chevL}</button>
+          <div class="cal__title" aria-live="polite">${monthName(y, m)}${showYear ? `<small>${y}</small>` : ""}</div>
+          <button type="button" class="cal__nav" data-nav="1" aria-label="${t("Next month")}" ${nextOk ? "" : "disabled"}>${icon.chevR}</button>
         </div>
         <div class="cal__grid">${DOW.map((d) => `<div class="cal__dow">${d}</div>`).join("")}${cells}</div>
         ${this.o.hint ? `<div class="cal__hint">${this.hint()}</div>` : ""}`;
     }
 
     hint() {
-      if (this.o.mode === "toggle") return `${this.toggled.size} night${this.toggled.size === 1 ? "" : "s"} closed`;
+      if (this.o.mode === "toggle") return t(this.toggled.size === 1 ? "{n} night closed" : "{n} nights closed", { n: this.toggled.size });
       if (this.error) return `<span class="err">${this.error}</span>`;
       const p = C.properties[this.o.property];
-      if (!this.start) return `Select check-in · minimum ${p.minNights} nights`;
-      if (!this.end) return `Check-in <strong>${D.fmtShort(this.start)}</strong> · now select check-out`;
+      if (!this.start) return t("Select check-in · minimum {n} nights", { n: p.minNights });
+      if (!this.end) return t("Check-in {date} · now select check-out", { date: `<strong>${D.fmtShort(this.start)}</strong>` });
       const n = D.diffDays(this.start, this.end);
-      return `<strong>${D.fmtShort(this.start)} – ${D.fmtShort(this.end)}</strong> · ${n} night${n > 1 ? "s" : ""}`;
+      return `<strong>${D.fmtShort(this.start)} – ${D.fmtShort(this.end)}</strong> · ${t(n > 1 ? "{n} nights" : "{n} night", { n })}`;
     }
 
     onClick(e) {
@@ -123,7 +123,7 @@
         this.start = iso; this.end = null;
       } else {
         const n = D.diffDays(this.start, iso), p = C.properties[this.o.property];
-        if (n < p.minNights) this.error = `Minimum stay is ${p.minNights} nights.`;
+        if (n < p.minNights) this.error = t("Minimum stay is {n} nights.", { n: p.minNights });
         else this.end = iso;
       }
       this.render(); this.emit();
