@@ -29,6 +29,11 @@ window.PORANJAE_CONFIG = {
     "assets/photos/slide-9.jpg"
   ],
   slideIntervalMs: 8000,
+  // Homepage slideshow: always open with this photo, then show the rest in a
+  // random order (a new order on every visit). Set slideFirst to null to
+  // shuffle all of them, or slideShuffle to false to keep the list order.
+  slideFirst: "assets/photos/slide-5.jpg",
+  slideShuffle: true,
 
   properties: {
     "34": {

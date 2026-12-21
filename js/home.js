@@ -4,7 +4,12 @@
   footer();
 
   /* Slideshow + flat-bar dots (bar moves with the photo) */
-  const show = slideshow(document.getElementById("bg"));
+  const order = (() => {
+    const rest = C.photos.filter((p) => p !== C.slideFirst);
+    if (C.slideShuffle) for (let k = rest.length - 1; k > 0; k--) { const j = Math.floor(Math.random() * (k + 1)); [rest[k], rest[j]] = [rest[j], rest[k]]; }
+    return C.photos.includes(C.slideFirst) ? [C.slideFirst, ...rest] : rest;
+  })();
+  const show = slideshow(document.getElementById("bg"), { photos: order });
   const dots = document.getElementById("dots");
   dots.innerHTML = Array.from({ length: show.count }, (_, i) =>
     `<button role="tab" aria-label="Photo ${i + 1}" class="${i === 0 ? "is-active" : ""}"></button>`).join("");
