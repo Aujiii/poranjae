@@ -359,10 +359,10 @@ img { max-width: 100%; display: block; }
 
 /* Rail: one photo in focus, the others smaller, dragged sideways */
 .rail { padding: 70px 0 100px; background: #ebe6df; overflow: hidden; }
-.rail__head { margin-bottom: 40px; }
+.rail__head { margin-bottom: 40px; width: min(var(--frame), calc(100% - 128px)); }
 .rail__head h2 { font-size: clamp(40px, 4.2vw, 60px); font-weight: 400; margin: 10px 0 0; line-height: 1.04; }
 .rail__stage {
-  --edge: 24px; --gap: 28px;
+  --edge: max(64px, calc((100vw - var(--frame)) / 2)); --gap: 28px;
   --aw: min(54vw, 900px); --ah: calc(var(--aw) * .64);
   --sw: calc(var(--aw) * .48); --sh: calc(var(--sw) * .86);
   --slot: calc(var(--edge) + var(--sw) + var(--gap));
@@ -395,11 +395,9 @@ img { max-width: 100%; display: block; }
 .rail__card--more svg { width: 30px; height: 30px; }
 /* counter and arrows sit under the smaller card on the left */
 .rail__side {
-  position: absolute; left: var(--edge); top: calc(var(--sh) + 34px); width: var(--sw);
-  display: flex; flex-direction: column; align-items: flex-start; gap: 18px; cursor: default;
+  position: absolute; left: var(--edge); top: calc(var(--sh) + 36px); width: var(--sw);
+  display: flex; cursor: default;
 }
-.rail__count { margin: 0; font-family: var(--sans); font-size: 14px; letter-spacing: .14em; color: var(--muted); }
-.rail__count b { font-family: var(--serif); font-size: 40px; font-weight: 400; letter-spacing: 0; color: var(--ink); margin-right: 4px; }
 .rail__nav { display: flex; gap: 14px; }
 .rail__btn { width: 64px; height: 64px; border-radius: 50%; border: 1px solid rgba(0,0,0,.45); background: none; color: var(--ink); display: grid; place-items: center; }
 .rail__btn:disabled { opacity: .3; cursor: default; }
@@ -841,8 +839,7 @@ img { max-width: 100%; display: block; }
   .houses, .craft, .near { grid-template-columns: 1fr; }
   .gallery { gap: 64px 28px; }
   .rail__stage { --aw: 68vw; --sw: calc(var(--aw) * .5); --slot: var(--edge); }
-  .rail__side { position: static; width: auto; flex-direction: row; align-items: center; justify-content: space-between; margin: 26px var(--edge) 0; }
-  .rail__count b { font-size: 32px; }
+  .rail__side { position: static; width: auto; margin: 26px var(--edge) 0; }
   .split, .split--flip { grid-template-columns: minmax(0, 1fr); gap: 34px; padding: 20px 0 70px; }
   .split--flip .split__text { order: 0; }
   .split__text { max-width: none; }
@@ -901,6 +898,7 @@ img { max-width: 100%; display: block; }
   .split__lead { font-size: 22px; }
   .split__text p { font-size: 19px; }
   .rail { padding: 50px 0 70px; }
+  .rail__head { width: calc(100% - 40px); }
   .rail__stage { --gap: 14px; --aw: calc(100vw - 64px); --ah: calc(var(--aw) * .78); --sw: calc(var(--aw) * .55); --sh: calc(var(--sw) * .9); }
   .rail__card a > span { padding: 50px 16px 14px; font-size: 16px; }
   .rail__card.is-active a > span { font-size: 21px; padding: 60px 20px 18px; }

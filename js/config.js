@@ -73,7 +73,7 @@ window.PORANJAE_CONFIG = {
       lead: "A spacious premium Hanok from 1934 restored with care and love in 2026 using traditional methods and materials.",
       bedrooms: 3,
       bathrooms: 3,
-      sizeSqm: 112,
+      sizeSqm: 130,
       maxGuests: 8,                 // absolute maximum (infants not counted)
       baseGuests: 6,                // guests included in the nightly rate; 7–8 pay extraGuestFee
       extraGuestFee: 30000,         // per extra guest, per night

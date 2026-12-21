@@ -93,15 +93,12 @@
   if (rail) {
     const stage = document.getElementById("rail-stage");
     const pics = C.gallery || [];
-    const pad = (n) => String(n).padStart(2, "0");
     rail.innerHTML = pics.map((p, i) => `<li class="rail__card"><a href="gallery.html#photo-${i + 1}" draggable="false">
         <img src="${esc(p.src)}" alt="" loading="lazy" decoding="async" draggable="false">
         <span>${esc(t(p.caption))}</span></a></li>`).join("") +
       `<li class="rail__card rail__card--more"><a href="gallery.html" draggable="false"><span>${esc(t("View the gallery"))}</span>${icon.chevR}</a></li>`;
     const cards = [...rail.children];
     const prev = document.getElementById("rail-prev"), next = document.getElementById("rail-next");
-    const num = document.getElementById("rail-n");
-    document.getElementById("rail-total").textContent = ` / ${pad(pics.length)}`;
     prev.innerHTML = icon.chevL; prev.setAttribute("aria-label", t("Previous photo"));
     next.innerHTML = icon.chevR; next.setAttribute("aria-label", t("Next photo"));
     let cur = 0, x0 = null, dx = 0, dragged = false;
@@ -109,7 +106,6 @@
       cur = Math.max(0, Math.min(cards.length - 1, i));
       rail.style.setProperty("--i", cur);
       cards.forEach((c, n) => c.classList.toggle("is-active", n === cur));
-      num.textContent = pad(Math.min(cur + 1, pics.length));
       prev.disabled = cur === 0; next.disabled = cur === cards.length - 1;
     };
     // line the focused card up with the page's text column

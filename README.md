@@ -83,6 +83,7 @@ Run the server tests with `cd server && npm test`. They use a stand-in for PortO
 - Photos are in `assets/photos/` (`slide-1.jpg` … `slide-9.jpg`). `slideFirst` sets the opening photo; the rest are shuffled.
 - Gallery (`gallery.html`): the photo list and captions are `gallery` in `js/config.js`. Put new photos in `assets/gallery/` and add a line per photo; Korean captions go in `js/i18n-ko.js`.
 - Motion: scroll reveals, parallax and the tucking top bar live in `motion()` in `js/core.js` (selectors `HEADINGS` and `BLOCKS`). They switch off for visitors who ask their device for reduced motion.
+- After changing any CSS or JS file, bump the `?v=` number on the `<link>` and `<script>` tags in every `.html` page so visitors' browsers fetch the new files instead of an old cached copy.
 - Logo: `assets/logo.svg` (also drawn inline in the top bar, menu and footer, and used as the favicon via `assets/favicon.svg`).
 - Guests: `baseGuests` (6) are included in the rate; up to `maxGuests` (8) can book, paying `extraGuestFee` per extra guest per night.
 - Languages: English and Korean, switchable in the menu. Korean text is in `js/i18n-ko.js`, keyed by the English text. **Have a native speaker review it before launch.** The host page stays in English.
