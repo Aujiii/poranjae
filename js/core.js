@@ -301,6 +301,81 @@
     }));
     menu.querySelector("#menu-currency").addEventListener("change", (e) => { savePrefs({ currency: e.target.value }); location.reload(); });
     translateDOM(document);
+    // Runs once the page script has filled in its content.
+    requestAnimationFrame(motion);
+  }
+
+  /* ---------- Motion: scroll reveals, parallax, tucking header ----------
+     Headings rise in letter by letter, blocks fade up from 98% scale as they
+     enter the viewport, hero text and photos drift slower than the page, and
+     the top bar slides away while scrolling down. Skipped entirely for
+     visitors who ask for reduced motion. */
+  const HEADINGS = ".about-hero h1, .about-section h2, .split h2, .rail__head h2, .band h2, .cta-band h2";
+  const BLOCKS = [".about-section > :not(:first-child)", ".split__text > :not(h2)", ".split__media",
+    ".rail__track", ".cta-band > :not(h2)", ".band__inner > :not(h2)", ".about-hero p", ".about-hero .eyebrow"].join(",");
+
+  function splitLetters(h) {
+    if (h.dataset.split) return;
+    h.dataset.split = "1";
+    h.setAttribute("aria-label", h.textContent.replace(/\s+/g, " ").trim());
+    let i = 0;
+    const walk = (node) => [...node.childNodes].forEach((n) => {
+      if (n.nodeType === 1) return walk(n);
+      if (n.nodeType !== 3 || !n.textContent.trim()) return;
+      const frag = document.createDocumentFragment();
+      n.textContent.split(/(\s+)/).forEach((part) => {
+        if (!part) return;
+        if (/^\s+$/.test(part)) return frag.append(" ");
+        const w = document.createElement("span"); w.className = "w"; w.setAttribute("aria-hidden", "true");
+        [...part].forEach((c) => { const ch = document.createElement("span"); ch.className = "ch"; ch.textContent = c; ch.style.setProperty("--i", Math.min(i++, 40)); w.append(ch); });
+        frag.append(w);
+      });
+      n.replaceWith(frag);
+    });
+    walk(h);
+  }
+
+  function motion() {
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches || !("IntersectionObserver" in window)) return;
+    document.documentElement.classList.add("motion");
+    const io = new IntersectionObserver((entries) => entries.forEach((e) => {
+      if (!e.isIntersecting) return;
+      e.target.classList.add("is-in"); io.unobserve(e.target);
+    }), { rootMargin: "0px 0px -10% 0px" });
+    document.querySelectorAll(HEADINGS).forEach((h) => { splitLetters(h); h.classList.add("rv-text"); io.observe(h); });
+    document.querySelectorAll(BLOCKS).forEach((b, n, all) => {
+      b.classList.add("rv");
+      // siblings that arrive together come in one after another
+      const sib = [...b.parentElement.children].filter((c) => c.classList.contains("rv")).indexOf(b);
+      b.style.setProperty("--d", `${Math.min(sib, 4) * 90}ms`);
+      io.observe(b);
+    });
+
+    const bar = document.querySelector(".topbar"), menu = document.getElementById("site-menu");
+    const heroText = document.querySelector(".about-hero, .inner__head");
+    const media = [...document.querySelectorAll(".split__media img, .band__bg")];
+    let lastY = scrollY, ticking = false;
+    const frame = () => {
+      ticking = false;
+      const y = scrollY, vh = innerHeight;
+      if (bar && !(menu && menu.classList.contains("is-open"))) {
+        if (y > 160 && y > lastY + 4) bar.classList.add("is-tucked");
+        else if (y < lastY - 4 || y <= 160) bar.classList.remove("is-tucked");
+      }
+      lastY = y;
+      if (heroText && y < vh * 1.2) {
+        heroText.style.transform = `translate3d(0, ${(y * 0.35).toFixed(1)}px, 0)`;
+        heroText.style.opacity = Math.max(0, 1 - y / (vh * 0.7)).toFixed(3);
+      }
+      media.forEach((m) => {
+        const r = m.parentElement.getBoundingClientRect();
+        if (r.bottom < 0 || r.top > vh) return;
+        const p = (r.top + r.height / 2 - vh / 2) / (vh / 2 + r.height / 2); // -1 … 1
+        m.style.transform = `translate3d(0, ${(p * -7).toFixed(2)}%, 0) scale(${m.classList.contains("band__bg") ? 1.18 : 1.14})`;
+      });
+    };
+    addEventListener("scroll", () => { if (!ticking) { ticking = true; requestAnimationFrame(frame); } }, { passive: true });
+    frame();
   }
 
   // Photo paths are relative to the page, but a url() inside a CSS variable is
@@ -349,5 +424,5 @@
 
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
-  window.PJ = { C, D, money, moneyKRW, moneyBoth, t, lang, currency, translateDOM, rowLabel, extraGuestNote, logo, Store, quote, validateStay, refundFor, PAY_METHODS, payMethodsEnabled, chargeAmount, fmtCharge, icon, factsHTML, photoUrl, chrome, slideshow, staticBg, footer, esc };
+  window.PJ = { C, D, money, moneyKRW, moneyBoth, t, lang, currency, translateDOM, rowLabel, extraGuestNote, logo, Store, quote, validateStay, refundFor, PAY_METHODS, payMethodsEnabled, chargeAmount, fmtCharge, icon, factsHTML, photoUrl, chrome, motion, slideshow, staticBg, footer, esc };
 })();

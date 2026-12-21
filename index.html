@@ -48,18 +48,48 @@
 
   <section class="below" id="more">
     <div class="frame">
-      <div class="about-section" style="border:0;padding-top:0">
-        <div><span class="eyebrow" data-i18n>Poranjae</span><h2 data-i18n>A hanok from 1934, given a second life.</h2></div>
-        <div class="prose">
-          <p data-i18n>Two neighbouring houses in Jongno, restored by hand with red pine, clay, hanji and giwa tiles. Poranjae 34 is open for guests now; Poranjae 36 is taking shape.</p>
-          <p style="display:flex;gap:14px;flex-wrap:wrap;margin-top:28px">
-            <a class="btn btn--md" href="booking.html" data-i18n>Book Your Stay</a>
-            <a class="btn btn--md btn--ghost" href="about.html" data-i18n>Our Story</a>
-            <a class="btn btn--md btn--ghost" href="manage.html" data-i18n>Manage Reservation</a>
-          </p>
+      <div class="split">
+        <div class="split__text">
+          <span class="eyebrow" data-i18n>Poranjae</span>
+          <h2 data-i18n>A hanok from 1934, given a second life.</h2>
+          <p class="split__lead" data-i18n>Two neighbouring houses in Jongno, restored by hand with red pine, clay, hanji and giwa tiles.</p>
+          <p data-i18n>Poranjae 34 is open for guests now; Poranjae 36 is taking shape next door.</p>
+          <a class="btn btn--md btn--ghost" href="about.html" data-i18n>Our Story</a>
         </div>
+        <figure class="split__media"><img src="assets/photos/slide-4.jpg" alt="" loading="lazy" decoding="async"></figure>
+      </div>
+
+      <div class="split split--flip">
+        <div class="split__text">
+          <span class="eyebrow" data-i18n>Stay</span>
+          <h2 data-i18n>Your stay at Poranjae 34</h2>
+          <p class="split__lead" data-i18n>The whole house is yours: three bedrooms, three bathrooms and a private courtyard.</p>
+          <p data-i18n>Six guests are included in the rate and the house sleeps up to eight. Hyehwa Station is a five-minute walk away.</p>
+          <a class="btn btn--md" href="booking.html" data-i18n>Book Your Stay</a>
+        </div>
+        <figure class="split__media"><img src="assets/photos/slide-3.jpg" alt="" loading="lazy" decoding="async"></figure>
       </div>
     </div>
+
+    <div class="rail">
+      <div class="frame rail__head">
+        <div><span class="eyebrow" data-i18n>Gallery</span><h2 data-i18n>Explore the house</h2></div>
+        <div class="rail__nav"><button type="button" class="rail__btn" id="rail-prev"></button><button type="button" class="rail__btn" id="rail-next"></button></div>
+      </div>
+      <ul class="rail__track" id="rail"></ul>
+    </div>
+
+    <section class="band">
+      <div class="band__bg" style="background-image:url('assets/photos/slide-6.jpg')"></div>
+      <div class="band__inner">
+        <span class="eyebrow" data-i18n>Request a stay</span>
+        <h2 data-i18n>Reservation</h2>
+        <p style="display:flex;gap:14px;flex-wrap:wrap;justify-content:center;margin:34px 0 0">
+          <a class="btn btn--md" href="booking.html" data-i18n>Check availability</a>
+          <a class="btn btn--md btn--line" href="manage.html" data-i18n>Manage Reservation</a>
+        </p>
+      </div>
+    </section>
   </section>
 
   <script src="js/config.js"></script>

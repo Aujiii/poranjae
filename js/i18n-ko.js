@@ -271,6 +271,18 @@ window.PJ_I18N.ko = {
   "{amount} is on its way back to you.": "{amount}이(가) 환불될 예정입니다.",
   "Confirming payment…": "결제를 확인하는 중…",
 
+  /* ---- Homepage, below the fold ---- */
+  "Two neighbouring houses in Jongno, restored by hand with red pine, clay, hanji and giwa tiles.": "종로의 이웃한 두 채의 한옥을 소나무와 흙, 한지와 기와로 손수 고쳐 지었습니다.",
+  "Poranjae 34 is open for guests now; Poranjae 36 is taking shape next door.": "포란재 34는 지금 손님을 맞고 있으며, 바로 옆 포란재 36은 준비 중입니다.",
+  "Your stay at Poranjae 34": "포란재 34에서의 머무름",
+  "The whole house is yours: three bedrooms, three bathrooms and a private courtyard.": "침실 셋, 욕실 셋, 그리고 마당까지 집 전체를 온전히 쓰실 수 있습니다.",
+  "Six guests are included in the rate and the house sleeps up to eight. Hyehwa Station is a five-minute walk away.": "기본 요금에 6인이 포함되며 최대 8인까지 머무실 수 있습니다. 혜화역까지 걸어서 5분입니다.",
+  "Explore the house": "집 둘러보기",
+  "View the gallery": "갤러리 보기",
+  "Request a stay": "숙박 문의",
+  "Reservation": "예약",
+  "Check availability": "예약 가능일 확인",
+
   /* ---- Gallery ---- */
   "Gallery": "갤러리",
   "Poranjae 34 · Jongno, Seoul": "포란재 34 · 서울 종로",

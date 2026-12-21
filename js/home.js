@@ -1,5 +1,5 @@
 (function () {
-  const { C, D, t, icon, factsHTML, chrome, slideshow, footer, RangeCalendar, Bookings } = window.PJ;
+  const { C, D, t, esc, icon, factsHTML, chrome, slideshow, footer, RangeCalendar, Bookings } = window.PJ;
   chrome("index.html");
   footer();
 
@@ -86,6 +86,24 @@
     // small delay so the grey "pressed" state is visible before navigating
     setTimeout(() => { location.href = "booking.html?" + q.toString(); }, 140);
   });
+
+  /* Photo rail (homepage gallery preview) */
+  const rail = document.getElementById("rail");
+  if (rail) {
+    const pics = C.gallery || [];
+    rail.innerHTML = pics.map((p, i) => `<li class="rail__card"><a href="gallery.html#photo-${i + 1}">
+        <img src="${esc(p.src)}" alt="" loading="lazy" decoding="async">
+        <span>${esc(t(p.caption))}</span></a></li>`).join("") +
+      `<li class="rail__card rail__card--more"><a href="gallery.html"><span>${esc(t("View the gallery"))}</span>${icon.chevR}</a></li>`;
+    const step = () => (rail.querySelector(".rail__card")?.offsetWidth || 300) + 20;
+    const prev = document.getElementById("rail-prev"), next = document.getElementById("rail-next");
+    prev.innerHTML = icon.chevL; prev.setAttribute("aria-label", t("Previous photo"));
+    next.innerHTML = icon.chevR; next.setAttribute("aria-label", t("Next photo"));
+    prev.addEventListener("click", () => rail.scrollBy({ left: -step(), behavior: "smooth" }));
+    next.addEventListener("click", () => rail.scrollBy({ left: step(), behavior: "smooth" }));
+    const ends = () => { prev.disabled = rail.scrollLeft < 4; next.disabled = rail.scrollLeft + rail.clientWidth > rail.scrollWidth - 4; };
+    rail.addEventListener("scroll", ends, { passive: true }); addEventListener("resize", ends); ends();
+  }
 
   /* Bottom sheet tab */
   const sheet = document.getElementById("sheet");

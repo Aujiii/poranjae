@@ -58,6 +58,13 @@
   prev.addEventListener("click", () => show(cur - 1));
   next.addEventListener("click", () => show(cur + 1));
   lb.addEventListener("click", (e) => { if (e.target === lb) close(); });
+  const deep = /^#photo-(\d+)$/.exec(location.hash);
+  if (deep && photos[deep[1] - 1]) {
+    const item = grid.children[deep[1] - 1];
+    item.classList.add("is-in");
+    item.scrollIntoView({ block: "center" });
+    setTimeout(() => open(deep[1] - 1), 250);
+  }
   document.addEventListener("keydown", (e) => {
     if (lb.hidden) return;
     if (e.key === "Escape") close();
