@@ -31,7 +31,7 @@
 
   const cal = new RangeCalendar(document.getElementById("cal"), {
     property: "34",
-    onChange(s) { stay = s; }
+    onChange(s) { stay = s; dockState(); }
   });
 
   function swap(showEl, hideEl) {
@@ -62,6 +62,7 @@
       cal.setProperty(id);
       Bookings.loadAvailability(id).then(() => cal.refresh()).catch(() => {}); // booking page re-checks anyway
     }
+    if (typeof dockState === "function") dockState();
   }
 
   toggle.addEventListener("click", (e) => {
@@ -69,17 +70,50 @@
     if (b && b.dataset.prop !== prop) setProp(b.dataset.prop);
   });
 
-  /* Phones: the calendar stays folded away until "Book Your Stay" is tapped. */
-  const phone = matchMedia("(max-width: 600px)");
-  const fold = () => bookCard.classList.toggle("is-folded", phone.matches && !bookCard.dataset.opened);
-  phone.addEventListener("change", fold); fold();
+  /* Booking dock: the panel stays collapsed into a slim bar above the dots.
+     Hover (mouse) or click/tap opens it; a click keeps it open until the bar
+     is clicked again, Escape is pressed or the visitor clicks elsewhere. */
+  const stayEl = document.getElementById("stay"), panel = document.getElementById("stay-panel");
+  const dock = document.getElementById("dock");
+  const dockHouse = document.getElementById("dock-house"), dockStatus = document.getElementById("dock-status");
+  const dockDates = document.getElementById("dock-dates"), dockCta = document.getElementById("dock-cta");
+  function dockState() {
+    const p = C.properties[prop], open = p.status === "open";
+    dockHouse.textContent = t(p.name);
+    dockStatus.textContent = open ? t("Booking open") : t("Coming soon");
+    stayEl.classList.toggle("is-soon", !open);
+    dockDates.textContent = !open ? "" : stay.checkIn && stay.checkOut
+      ? `${D.range(stay.checkIn, stay.checkOut)} · ${t("{n} nights", { n: D.diffDays(stay.checkIn, stay.checkOut) })}`
+      : stay.checkIn ? `${D.fmtShort(stay.checkIn)} → …` : t("Select dates");
+    dockCta.textContent = open ? t("Book Your Stay") : t("Take a look");
+  }
+  let pinned = false, hoverOff = false, closeT = null;
+  function setOpen(open) {
+    clearTimeout(closeT);
+    stayEl.classList.toggle("is-open", open);
+    dock.setAttribute("aria-expanded", open);
+    dock.setAttribute("aria-label", t(open ? "Hide booking panel" : "Show booking panel"));
+    panel.inert = !open;
+    if (!open) { pinned = false; stayEl.classList.remove("is-settled"); }
+  }
+  panel.addEventListener("transitionend", (e) => { if (e.target === panel && stayEl.classList.contains("is-open")) stayEl.classList.add("is-settled"); });
+  const canHover = matchMedia("(hover: hover) and (pointer: fine)");
+  stayEl.addEventListener("mouseenter", () => { if (canHover.matches && !hoverOff) setOpen(true); });
+  stayEl.addEventListener("mouseleave", () => {
+    hoverOff = false;
+    if (canHover.matches && !pinned) closeT = setTimeout(() => setOpen(false), 450);
+  });
+  dock.addEventListener("click", () => {
+    if (stayEl.classList.contains("is-open") && pinned) { setOpen(false); hoverOff = true; return; }
+    pinned = true; setOpen(true);
+  });
+  // a click anywhere inside the open panel keeps it open
+  panel.addEventListener("pointerdown", () => { pinned = true; });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && stayEl.classList.contains("is-open")) { setOpen(false); dock.focus(); } });
+  document.addEventListener("pointerdown", (e) => { if (pinned && !stayEl.contains(e.target)) setOpen(false); });
+  dockState(); setOpen(false);
 
   cta.addEventListener("click", () => {
-    if (bookCard.classList.contains("is-folded")) {
-      bookCard.dataset.opened = "1"; fold();
-      setTimeout(() => bookCard.scrollIntoView({ behavior: "smooth", block: "start" }), 120);
-      return;
-    }
     const q = new URLSearchParams({ house: prop });
     if (stay.checkIn) q.set("in", stay.checkIn);
     if (stay.checkOut) q.set("out", stay.checkOut);

@@ -283,6 +283,13 @@ window.PJ_I18N.ko = {
   "Reservation": "예약",
   "Check availability": "예약 가능일 확인",
 
+  /* ---- Booking dock ---- */
+  "Booking open": "예약 가능",
+  "Select dates": "날짜 선택",
+  "Take a look": "둘러보기",
+  "Show booking panel": "예약 패널 열기",
+  "Hide booking panel": "예약 패널 닫기",
+
   /* ---- Gallery ---- */
   "Gallery": "갤러리",
   "Poranjae 34 · Jongno, Seoul": "포란재 34 · 서울 종로",

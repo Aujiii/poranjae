@@ -8,12 +8,14 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600;700&family=Urbanist:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/site.css?v=20261221d">
+  <link rel="stylesheet" href="css/site.css?v=20261221e">
 </head>
 <body>
   <div class="bg" id="bg"></div>
 
   <div class="page home">
+    <div class="stay" id="stay">
+    <div class="stay__panel" id="stay-panel" inert>
     <main class="hero">
       <section class="hero__info glass" aria-live="polite">
         <div class="panel-swap" id="info-open">
@@ -40,6 +42,13 @@
         <button type="button" class="btn hero__cta" id="cta">Book Your Stay</button>
       </section>
     </main>
+    </div>
+    <button type="button" class="dock" id="dock" aria-expanded="false" aria-controls="stay-panel">
+      <span class="dock__state"><i class="dock__dot" aria-hidden="true"></i><b id="dock-house"></b><span class="dock__status" id="dock-status"></span></span>
+      <span class="dock__dates" id="dock-dates"></span>
+      <span class="dock__cta"><span id="dock-cta"></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 15 6-6 6 6"/></svg></span>
+    </button>
+    </div>
 
     <div class="dots home__dots" id="dots" role="tablist" aria-label="Photos"></div>
   </div>
@@ -96,11 +105,11 @@
     </section>
   </section>
 
-  <script src="js/config.js?v=20261221d"></script>
-  <script src="js/i18n-ko.js?v=20261221d"></script>
-  <script src="js/core.js?v=20261221d"></script>
-  <script src="js/calendar.js?v=20261221d"></script>
-  <script src="js/bookings.js?v=20261221d"></script>
-  <script src="js/home.js?v=20261221d"></script>
+  <script src="js/config.js?v=20261221e"></script>
+  <script src="js/i18n-ko.js?v=20261221e"></script>
+  <script src="js/core.js?v=20261221e"></script>
+  <script src="js/calendar.js?v=20261221e"></script>
+  <script src="js/bookings.js?v=20261221e"></script>
+  <script src="js/home.js?v=20261221e"></script>
 </body>
 </html>
