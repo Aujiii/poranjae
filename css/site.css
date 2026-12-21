@@ -617,6 +617,43 @@ img { max-width: 100%; display: block; }
 .mini-btn:hover { border-color: var(--ink); }
 
 /* ==========================================================
+   GALLERY
+   ========================================================== */
+.gallery { list-style: none; margin: 0; padding: 0; columns: 3; column-gap: 22px; }
+.gallery__item {
+  break-inside: avoid; margin: 0 0 26px;
+  opacity: 0; transform: translateY(28px);
+  transition: opacity 1s var(--ease), transform 1.1s var(--ease);
+}
+.gallery__item.is-in { opacity: 1; transform: none; }
+.gallery__open { display: block; width: 100%; padding: 0; border: 0; background: #d9d4cd; border-radius: var(--radius-md); overflow: hidden; cursor: zoom-in; }
+.gallery__open img { display: block; width: 100%; height: auto; transform: scale(1.001); transition: transform 1.2s var(--ease), filter .6s ease; }
+.gallery__open:hover img { transform: scale(1.045); }
+.gallery__open:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
+.gallery__cap { font-size: 18px; color: #555; margin: 10px 4px 0; line-height: 1.35; }
+
+.lightbox {
+  position: fixed; inset: 0; z-index: 80;
+  display: grid; grid-template-columns: 80px minmax(0, 1fr) 80px; align-items: center;
+  background: #110b06; color: #fff;
+  opacity: 0; transition: opacity .35s ease;
+}
+.lightbox.is-open { opacity: 1; }
+.lightbox__figure { margin: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100vh; padding: 70px 0 30px; }
+.lightbox__figure img {
+  max-width: 100%; max-height: calc(100vh - 150px); object-fit: contain; border-radius: 6px;
+  opacity: 0; transform: scale(.985); transition: opacity .45s ease, transform .6s var(--ease);
+}
+.lightbox__figure img.is-loaded { opacity: 1; transform: none; }
+.lightbox figcaption { display: flex; gap: 18px; align-items: baseline; justify-content: center; margin-top: 18px; font-size: 20px; text-align: center; }
+.lightbox__count { font-family: var(--sans); font-size: 13px; letter-spacing: .1em; opacity: .6; }
+.lightbox__nav { justify-self: center; width: 52px; height: 52px; border-radius: 50%; border: 1px solid rgba(255,255,255,.35); background: none; color: #fff; display: grid; place-items: center; transition: background .2s; }
+.lightbox__nav:hover { background: rgba(255,255,255,.12); }
+.lightbox__nav svg { width: 22px; height: 22px; }
+.lightbox__close:focus:not(:focus-visible) { outline: none; }
+.lightbox__close { position: absolute; top: 22px; right: 28px; background: none; border: 0; color: #fff; font-family: var(--serif); font-size: 24px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; }
+
+/* ==========================================================
    RESPONSIVE
    Width tiers
      ≥ 2300px   large / 4K monitors        content scaled ×1.45
@@ -718,6 +755,8 @@ img { max-width: 100%; display: block; }
   .about-body { padding-top: 70px; }
   .about-section { grid-template-columns: 1fr; gap: 20px; padding: 44px 0; }
   .houses, .craft, .near { grid-template-columns: 1fr; }
+  .gallery { columns: 2; column-gap: 16px; }
+  .gallery__item { margin-bottom: 20px; }
   .name-grid { grid-template-columns: minmax(0, 1fr); gap: 28px; }
   .name-mark { max-width: 420px; }
   .rules { columns: 1; }
@@ -767,6 +806,14 @@ img { max-width: 100%; display: block; }
   .about-body { padding-top: 50px; border-radius: 28px 28px 0 0; }
   .about-section h2 { font-size: 32px; }
   .timeline li { grid-template-columns: 1fr; gap: 6px; }
+  .gallery { columns: 1; }
+  .gallery__cap { font-size: 17px; }
+  .lightbox { grid-template-columns: minmax(0, 1fr); }
+  .lightbox__nav { position: absolute; bottom: 26px; width: 46px; height: 46px; }
+  .lightbox__nav--prev { left: 22px; } .lightbox__nav--next { right: 22px; }
+  .lightbox__figure { padding: 60px 0 90px; }
+  .lightbox__figure img { max-height: calc(100vh - 220px); border-radius: 0; }
+  .lightbox figcaption { flex-direction: column; align-items: center; gap: 6px; padding: 0 20px; font-size: 18px; }
   .prose { font-size: 20px; }
   .res-card, .lookup { padding: 28px 18px; }
   .stats { grid-template-columns: 1fr 1fr; gap: 10px; }
@@ -791,5 +838,6 @@ img { max-width: 100%; display: block; }
   .pay-methods { grid-template-columns: 1fr; }
 }
 @media (prefers-reduced-motion: reduce) {
+  .gallery__item { opacity: 1; transform: none; }
   *, *::before, *::after { transition-duration: .01ms !important; animation-duration: .01ms !important; }
 }

@@ -275,7 +275,7 @@
       <button class="topbar__menu" aria-expanded="false" aria-controls="site-menu">${t("Menu")}</button>`;
     const menu = document.createElement("nav");
     menu.className = "menu"; menu.id = "site-menu"; menu.setAttribute("aria-label", "Site");
-    const links = [["index.html", "Home"], ["about.html", "About"], ["booking.html", "Book Your Stay"], ["manage.html", "Manage Reservation"]];
+    const links = [["index.html", "Home"], ["about.html", "About"], ["gallery.html", "Gallery"], ["booking.html", "Book Your Stay"], ["manage.html", "Manage Reservation"]];
     const curs = Object.keys(C.displayCurrencies || { KRW: 1 });
     menu.innerHTML = `<button class="menu__close">${t("Close")}</button>` +
       `<div class="menu__logo">${logo("logo")}</div>` +
@@ -341,7 +341,7 @@
     f.className = "footer";
     f.innerHTML = `<div class="frame">
       <div><div class="footer__brand">${logo("logo")}</div><div style="margin-top:12px">${t(C.contact.address)}</div></div>
-      <div class="footer__nav"><a href="about.html">${t("About")}</a><a href="booking.html">${t("Book")}</a><a href="manage.html">${t("Manage reservation")}</a></div>
+      <div class="footer__nav"><a href="about.html">${t("About")}</a><a href="gallery.html">${t("Gallery")}</a><a href="booking.html">${t("Book")}</a><a href="manage.html">${t("Manage reservation")}</a></div>
       <div class="footer__contact">${contactHTML()}</div>
     </div>`;
     document.body.append(f);

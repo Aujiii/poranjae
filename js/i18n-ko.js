@@ -271,6 +271,24 @@ window.PJ_I18N.ko = {
   "{amount} is on its way back to you.": "{amount}이(가) 환불될 예정입니다.",
   "Confirming payment…": "결제를 확인하는 중…",
 
+  /* ---- Gallery ---- */
+  "Gallery": "갤러리",
+  "Poranjae 34 · Jongno, Seoul": "포란재 34 · 서울 종로",
+  "Timber, tile, paper and light: a look around the house.": "나무와 기와, 한지와 빛. 집 안팎을 둘러보세요.",
+  "Open photo {n}": "사진 {n} 크게 보기",
+  "Previous photo": "이전 사진",
+  "Next photo": "다음 사진",
+  "Photo viewer": "사진 보기",
+  "The main hall, under the signboard": "현판 아래 대청",
+  "抱卵齋, the house's name board": "집의 이름을 새긴 현판, 抱卵齋",
+  "Rooftops and the entry court": "지붕과 들어오는 마당",
+  "The hallway, opening onto the courtyard": "안마당으로 열리는 복도",
+  "Iron door rings": "무쇠 문고리",
+  "The courtyard garden": "안마당 정원",
+  "Timber, eaves and lattice windows": "나무 골조, 처마, 살창",
+  "Maple leaves pressed into hanji": "한지에 눌러 넣은 단풍잎",
+  "Giwa tiles on the courtyard wall": "마당 담장의 기와",
+
   /* ---- The name ---- */
   "The name": "이름",
   "Poranjae, 抱卵齋": "포란재, 抱卵齋",

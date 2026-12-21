@@ -45,6 +45,20 @@ window.PORANJAE_CONFIG = {
     "assets/photos/slide-9.jpg"
   ],
   slideIntervalMs: 8000,
+
+  // Gallery page. Add photos to assets/gallery/ (or reuse assets/photos/)
+  // and list them here; captions are translated in js/i18n-ko.js.
+  gallery: [
+    { src: "assets/photos/slide-7.jpg", caption: "The main hall, under the signboard" },
+    { src: "assets/photos/slide-5.jpg", caption: "抱卵齋, the house's name board" },
+    { src: "assets/photos/slide-9.jpg", caption: "Rooftops and the entry court" },
+    { src: "assets/photos/slide-3.jpg", caption: "The hallway, opening onto the courtyard" },
+    { src: "assets/photos/slide-2.jpg", caption: "Iron door rings" },
+    { src: "assets/photos/slide-6.jpg", caption: "The courtyard garden" },
+    { src: "assets/photos/slide-4.jpg", caption: "Timber, eaves and lattice windows" },
+    { src: "assets/photos/slide-8.jpg", caption: "Maple leaves pressed into hanji" },
+    { src: "assets/photos/slide-1.jpg", caption: "Giwa tiles on the courtyard wall" }
+  ],
   // Homepage slideshow: always open with this photo, then show the rest in a
   // random order (a new order on every visit). Set slideFirst to null to
   // shuffle all of them, or slideShuffle to false to keep the list order.

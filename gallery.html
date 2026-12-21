@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Gallery — Poranjae</title>
+  <meta name="description" content="Photos of Poranjae, a 1934 hanok in Jongno, Seoul.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600;700&family=Urbanist:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/site.css">
+</head>
+<body>
+  <div class="bg" id="bg"></div>
+  <div class="page">
+    <header class="about-hero frame">
+      <span class="eyebrow" style="color:rgba(255,255,255,.75)" data-i18n>Poranjae 34 · Jongno, Seoul</span>
+      <h1 style="margin-top:14px" data-i18n>Gallery</h1>
+      <p data-i18n>Timber, tile, paper and light: a look around the house.</p>
+    </header>
+
+    <main class="about-body">
+      <div class="frame">
+        <ul class="gallery" id="gallery"></ul>
+        <section class="cta-band">
+          <h2 data-i18n>Come and stay a while.</h2>
+          <a class="btn" href="booking.html" data-i18n>Book Your Stay</a>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="Photo viewer" hidden>
+    <button type="button" class="lightbox__close" id="lb-close"></button>
+    <button type="button" class="lightbox__nav lightbox__nav--prev" id="lb-prev"></button>
+    <figure class="lightbox__figure">
+      <img id="lb-img" alt="">
+      <figcaption><span id="lb-cap"></span><span class="lightbox__count" id="lb-count"></span></figcaption>
+    </figure>
+    <button type="button" class="lightbox__nav lightbox__nav--next" id="lb-next"></button>
+  </div>
+
+  <script src="js/config.js"></script>
+  <script src="js/i18n-ko.js"></script>
+  <script src="js/core.js"></script>
+  <script src="js/gallery.js"></script>
+</body>
+</html>
