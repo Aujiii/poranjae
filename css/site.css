@@ -715,6 +715,13 @@ img { max-width: 100%; display: block; }
 .seg { display: inline-flex; background: #ddd; border-radius: var(--pill); padding: 4px; }
 .seg button { border: 0; background: none; border-radius: var(--pill); padding: 8px 16px; font-family: var(--sans); font-size: 14px; }
 .seg button[aria-pressed="true"] { background: var(--ink); color: #fff; }
+.sync { margin-top: 26px; padding-top: 22px; border-top: 1px solid var(--line); font-family: var(--sans); }
+.sync h3 { font-family: var(--serif); font-size: 22px; font-weight: 500; margin: 0 0 8px; }
+.sync__status { font-size: 14px; margin: 0 0 12px; padding-left: 16px; position: relative; }
+.sync__status::before { content: ""; position: absolute; left: 0; top: 6px; width: 8px; height: 8px; border-radius: 50%; background: #3f9b52; }
+.sync__status.is-bad::before { background: #c0392b; }
+.sync__link { display: flex; gap: 8px; }
+.sync__link input { flex: 1; min-width: 0; font: 13px var(--sans); padding: 8px 10px; border: 1px solid #bbb; border-radius: 8px; background: #fafafa; }
 .mini-btn { font-family: var(--sans); font-size: 13px; padding: 6px 12px; border-radius: var(--pill); border: 1px solid #aaa; background: #fff; }
 
 /* ==========================================================

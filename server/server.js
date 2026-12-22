@@ -7,6 +7,9 @@ import { pathToFileURL } from "node:url";
 import { loadShared, SITE_ROOT } from "./lib/shared.js";
 import { fileDb } from "./lib/db.js";
 import { createService, HttpError } from "./lib/service.js";
+import { buildIcs } from "./lib/ical.js";
+import { createCalendarSync } from "./lib/sync.js";
+import { createMailer } from "./lib/mail.js";
 
 const MIME = { ".html": "text/html; charset=utf-8", ".css": "text/css", ".js": "text/javascript", ".json": "application/json",
   ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".png": "image/png", ".webp": "image/webp", ".svg": "image/svg+xml", ".ico": "image/x-icon" };
@@ -35,7 +38,9 @@ function safeEqual(a, b) {
  * @param hostToken secret the host types into host.html
  * @param verifyWebhook async (rawBody, headers) => webhook  (PortOne signature check)
  */
-export function createApp({ service, hostToken, verifyWebhook, root = SITE_ROOT, log = console }) {
+export function createApp({ service, hostToken, verifyWebhook, calendarKey = "", calendarSync = null, publicUrl = "", root = SITE_ROOT, log = console }) {
+  const baseUrl = (req) => (publicUrl || `${req.headers["x-forwarded-proto"] || "http"}://${req.headers.host}`).replace(/\/$/, "");
+  const calendarUrl = (req, prop) => `${baseUrl(req)}/calendar/poranjae-${prop}.ics?key=${encodeURIComponent(calendarKey)}`;
   const routes = {
     "GET /api/availability": (q) => ({ nights: service.availability(q.get("property"), { code: q.get("code"), email: q.get("email") }) }),
     "POST /api/bookings/prepare": (_, b) => service.prepareBooking(b),
@@ -48,7 +53,14 @@ export function createApp({ service, hostToken, verifyWebhook, root = SITE_ROOT,
     "POST /api/bookings/change": (_, b) => service.changeDates(b),
     "POST /api/bookings/details": (_, b) => service.updateDetails(b).then((booking) => ({ booking })),
     "POST /api/bookings/cancel": (_, b) => service.cancelByGuest(b),
-    "GET /api/host/bookings": () => ({ bookings: service.hostList(), blocks: service.hostBlocks() }),
+    "GET /api/host/bookings": (q, b, req) => ({
+      bookings: service.hostList(), blocks: service.hostBlocks(),
+      calendar: {
+        sync: calendarSync ? calendarSync.status() : {},
+        exportUrls: calendarKey ? Object.fromEntries(service.properties().map((p) => [p, calendarUrl(req, p)])) : {}
+      }
+    }),
+    "POST /api/host/sync": async () => { if (calendarSync) await calendarSync.syncOnce(); return { sync: calendarSync ? calendarSync.status() : {} }; },
     "POST /api/host/blocks": (_, b) => ({ blocks: service.hostSetBlocks(b.property, b.nights) }),
     "POST /api/host/cancel": (_, b) => service.hostCancel(b.code).then((booking) => ({ booking }))
   };
@@ -67,6 +79,15 @@ export function createApp({ service, hostToken, verifyWebhook, root = SITE_ROOT,
         return send(res, 200, { ok: true });
       }
 
+      // This site's calendar, for Airbnb to import (secret key in the link)
+      const cal = /^\/calendar\/poranjae-(\w+)\.ics$/.exec(url.pathname);
+      if (req.method === "GET" && cal) {
+        if (!calendarKey || !safeEqual(url.searchParams.get("key") || "", calendarKey)) { res.writeHead(404, { "Content-Type": "text/plain" }); return res.end("Not found"); }
+        const body = buildIcs({ name: `Poranjae ${cal[1]}`, events: service.calendarEvents(cal[1]) });
+        res.writeHead(200, { "Content-Type": "text/calendar; charset=utf-8", "Cache-Control": "no-store" });
+        return res.end(body);
+      }
+
       if (url.pathname.startsWith("/api/")) {
         const fn = routes[`${req.method} ${url.pathname}`];
         if (!fn) return send(res, 404, { error: "Not found" });
@@ -75,7 +96,7 @@ export function createApp({ service, hostToken, verifyWebhook, root = SITE_ROOT,
           if (!hostToken || !safeEqual(token, hostToken)) return send(res, 401, { error: "Incorrect passcode." });
         }
         const body = req.method === "POST" ? JSON.parse((await readBody(req)) || "{}") : {};
-        return send(res, 200, await fn(url.searchParams, body));
+        return send(res, 200, await fn(url.searchParams, body, req));
       }
 
       // static site (never serve the server folder or dotfiles)
@@ -98,20 +119,47 @@ export function createApp({ service, hostToken, verifyWebhook, root = SITE_ROOT,
 
 /* ---------- start (node server.js) ---------- */
 if (import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const { PaymentClient, Webhook } = await import("@portone/server-sdk");
-  const need = ["PORTONE_API_SECRET", "PORTONE_WEBHOOK_SECRET", "HOST_TOKEN"];
-  const missing = need.filter((k) => !process.env[k]);
-  if (missing.length) { console.error("Missing environment variables:", missing.join(", ")); process.exit(1); }
+  const env = process.env;
+  if (!env.HOST_TOKEN) { console.error("Missing environment variable: HOST_TOKEN (the host dashboard passcode)"); process.exit(1); }
 
   const PJ = loadShared();
-  if (PJ.C.payment.provider !== "portone") console.warn('Note: js/config.js payment.provider is not "portone" — the site will still use demo payments.');
-  const db = fileDb(process.env.DATA_FILE || path.join(SITE_ROOT, "server/data/bookings.json"));
-  const service = createService({ PJ, db, portone: PaymentClient({ secret: process.env.PORTONE_API_SECRET }) });
-  const app = createApp({
-    service,
-    hostToken: process.env.HOST_TOKEN,
-    verifyWebhook: (raw, headers) => Webhook.verify(process.env.PORTONE_WEBHOOK_SECRET, raw, headers)
-  });
-  const port = Number(process.env.PORT || 8000);
+  if (PJ.C.payment.provider !== "portone") console.warn('Note: js/config.js payment.provider is not "portone" — the site will still use demo bookings.');
+  const db = fileDb(env.DATA_FILE || path.join(SITE_ROOT, "server/data/bookings.json"));
+
+  // Payments: until the PortOne contracts are in place the server still runs
+  // (availability, Airbnb sync, host dashboard); paying shows "contact us".
+  let portone, verifyWebhook;
+  if (env.PORTONE_API_SECRET && env.PORTONE_WEBHOOK_SECRET) {
+    const { PaymentClient, Webhook } = await import("@portone/server-sdk");
+    portone = PaymentClient({ secret: env.PORTONE_API_SECRET });
+    verifyWebhook = (raw, headers) => Webhook.verify(env.PORTONE_WEBHOOK_SECRET, raw, headers);
+  } else {
+    console.warn("PortOne secrets not set: online payment is switched off.");
+    const off = async () => { throw new HttpError(503, "Online payment isn't set up yet. Please contact us to book."); };
+    portone = { getPayment: off, cancelPayment: off };
+    verifyWebhook = async () => { throw new Error("PortOne not configured"); };
+  }
+
+  // Emails through Gmail (an app password, never the account password)
+  let notify = null;
+  if (env.MAIL_USER && env.MAIL_APP_PASSWORD) {
+    const nodemailer = (await import("nodemailer")).default;
+    const transport = nodemailer.createTransport({ service: "gmail", auth: { user: env.MAIL_USER, pass: env.MAIL_APP_PASSWORD } });
+    notify = createMailer({
+      PJ, send: (msg) => transport.sendMail(msg),
+      from: `Poranjae <${env.MAIL_USER}>`, hostEmail: env.HOST_EMAIL || env.MAIL_USER, publicUrl: env.PUBLIC_URL || ""
+    });
+  } else console.warn("MAIL_USER / MAIL_APP_PASSWORD not set: booking emails are switched off.");
+
+  const service = createService({ PJ, db, portone, notify });
+
+  // Other calendars to import: AIRBNB_ICAL_34=https://www.airbnb.co.kr/calendar/ical/....ics
+  const feeds = Object.fromEntries(Object.entries(env).filter(([k, v]) => /^AIRBNB_ICAL_\w+$/.test(k) && v).map(([k, v]) => [k.slice(12), v]));
+  const calendarSync = createCalendarSync({ feeds, db, D: PJ.D, intervalMs: Number(env.SYNC_MINUTES || 15) * 60000 });
+  calendarSync.start();
+  if (!env.CALENDAR_KEY) console.warn("CALENDAR_KEY not set: the calendar link for Airbnb is switched off.");
+
+  const app = createApp({ service, hostToken: env.HOST_TOKEN, verifyWebhook, calendarKey: env.CALENDAR_KEY || "", calendarSync, publicUrl: env.PUBLIC_URL || "" });
+  const port = Number(env.PORT || 8000);
   http.createServer(app).listen(port, () => console.log(`Poranjae running on http://localhost:${port}`));
 }

@@ -90,7 +90,7 @@
       if (REMOTE) {
         const { payment } = await api("POST", "/api/bookings/prepare", {
           property: draft.prop, checkIn: draft.checkIn, checkOut: draft.checkOut,
-          guests: draft.guests, guest: draft.guest, method: draft.method
+          guests: draft.guests, guest: draft.guest, method: draft.method, lang: window.PJ.lang
         });
         const booking = await payWithPortOne(payment, returnUrl({ pay: "portone" }), { page: "booking" });
         Bookings.remember(booking);
@@ -187,6 +187,12 @@
 
     /* ---------- host ---------- */
     host: {
+      /** Re-reads the Airbnb calendar now (server only). */
+      async syncNow(token) {
+        const r = await api("POST", "/api/host/sync", {}, token);
+        if (Bookings._calendar) Bookings._calendar.sync = r.sync;
+        return r.sync;
+      },
       async signIn(pass) {
         if (REMOTE) { await api("GET", "/api/host/bookings", null, pass); return true; }
         return pass === C.hostPasscode;
@@ -195,6 +201,7 @@
         if (REMOTE) {
           const r = await api("GET", "/api/host/bookings", null, token);
           Object.entries(r.blocks || {}).forEach(([p, n]) => (Bookings._blocks[p] = n));
+          Bookings._calendar = r.calendar || null;
           return r.bookings;
         }
         return Store.all();

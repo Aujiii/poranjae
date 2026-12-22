@@ -54,7 +54,7 @@ The server, not the browser, decides every amount: prices, date-change differenc
 3. **Server** (Node 20+):
    ```bash
    cd server && npm install
-   PORTONE_API_SECRET=... PORTONE_WEBHOOK_SECRET=... HOST_TOKEN=a-long-random-string npm start
+   HOST_TOKEN=a-long-random-string PORTONE_API_SECRET=... PORTONE_WEBHOOK_SECRET=... npm start
    ```
    - `PORTONE_API_SECRET`: from PortOne's console, under API keys. **Never put it in the browser files.**
    - `PORTONE_WEBHOOK_SECRET`: from PortOne's console, under webhooks.
@@ -67,13 +67,46 @@ The server, not the browser, decides every amount: prices, date-change differenc
 
 Run the server tests with `cd server && npm test`. They use a stand-in for PortOne's API.
 
+## Airbnb calendar sync
+
+Both directions run on the server, so they start working once it's hosted (GitHub Pages can't do this).
+
+- **Airbnb → this site.** Set `AIRBNB_ICAL_34` to the house's Airbnb export link (Airbnb: Calendar → Availability → Connect calendars → Export calendar). The server reads it every 15 minutes (`SYNC_MINUTES` to change). Those nights can't be booked here. If Airbnb can't be reached, the last result stays in place. Keep the link out of the repository: anyone with it can read the calendar.
+- **This site → Airbnb.** Set `CALENDAR_KEY` to a long random string. The host page then shows a link like `https://your-domain/calendar/poranjae-34.ics?key=…`. In Airbnb, go to Connect calendars → Import calendar and paste it. It lists confirmed bookings ("Reserved", no guest names) and closed dates. Nights imported from Airbnb are left out, so nothing echoes back.
+- **The gap.** Airbnb re-reads imported calendars every few hours, and that timing is Airbnb's, not ours. A booking made here can still clash with one made on Airbnb in the meantime. If Airbnb's booking lands first, this site refunds the guest automatically when they finish paying. If ours lands first, Airbnb's own booking has to be cancelled by hand. Keep Airbnb's "Advance notice" at a day or more to make this rarer.
+
+## Booking emails
+
+The server sends from Gmail: a confirmation, date-change or cancellation email to the guest, in English or Korean depending on how they booked, and a copy to you with the guest's details. Replies go to you.
+
+1. Turn on 2-Step Verification on the Gmail account, then create an **app password** at myaccount.google.com → Security → App passwords.
+2. Set `MAIL_USER=poranjae1934@gmail.com` and `MAIL_APP_PASSWORD=<the 16 letters>` on the server only. Never put it in the repository or a chat. Optional: `HOST_EMAIL` if host notices should go elsewhere.
+3. Set `PUBLIC_URL=https://your-domain`, so the emails link to Manage Reservation.
+
+If sending fails, the booking still goes through and its history on the host page says "Email not sent". Gmail allows about 500 emails a day, which is plenty. The wording is in `server/lib/mail.js`. Check-in details will be added there once they're ready.
+
+## Server settings (all environment variables)
+
+| Name | Needed | What |
+|---|---|---|
+| `HOST_TOKEN` | yes | Passcode for `host.html` |
+| `DATA_FILE` | yes on a host | Booking store, on a persistent disk. Back it up |
+| `PUBLIC_URL` | recommended | `https://your-domain`, used in emails and the Airbnb link |
+| `CALENDAR_KEY` | for Airbnb | Secret part of the calendar link for Airbnb |
+| `AIRBNB_ICAL_34` (`_36` later) | for Airbnb | Airbnb's export link for each house |
+| `MAIL_USER`, `MAIL_APP_PASSWORD`, `HOST_EMAIL` | for emails | Gmail sender and app password |
+| `PORTONE_API_SECRET`, `PORTONE_WEBHOOK_SECRET` | for payments | Without them the server runs, but paying online says "contact us" |
+| `PORT`, `SYNC_MINUTES` | no | Defaults 8000 and 15 |
+
+Until PortOne is ready, the server can still go live with Airbnb sync and emails, while `config.js` stays on `"demo"`. Bookings and sync need `payment.provider: "portone"`, so switch it once PortOne is in.
+
 ### What's been verified, and what hasn't
 - **Verified:** the PortOne calls and fields match PortOne's official SDK packages (`@portone/browser-sdk` and `@portone/server-sdk` 0.20.x). The full flow was tested in a browser against this server, with only PortOne's API replaced by a stand-in.
 - **Not verified:** nothing has run against a real PortOne account, because none is connected. Do step 5 before taking real bookings. In particular, check how Eximbay and PayPal behave in their test channels: required customer fields, currency, and refund timing.
 
 ### Before launch
 - The booking store is a JSON file. That's fine for two houses on one server. If you run several server copies, move to a database.
-- Confirmation emails aren't sent yet. PortOne and the providers send their own payment receipts. Add your own email from the server (for example with Resend or SES) for check-in details.
+- Check-in details (door code, directions) aren't in the emails yet. Add them to `server/lib/mail.js`, or send them separately a few days before arrival.
 - Rate-limit `/api/bookings/lookup` at your host or proxy.
 - **Content to check:** prices in `config.js` are placeholders. Check the About and FAQ text, which assumes heating and air-conditioning, no parking and so on, plus the house rules and contact details.
 - **Legal:** Korean lodging sites usually need a business registration number in the footer and a privacy policy. Collecting foreign guests' data through Eximbay or PayPal also needs consent wording. Ask PortOne or your provider for their template.

@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600;700&family=Urbanist:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/site.css?v=20261221f">
+  <link rel="stylesheet" href="css/site.css?v=20261222a">
 </head>
 <body>
   <div class="bg" id="bg"></div>
@@ -85,6 +85,7 @@
               <li><span data-i18n>Changgyeonggung Palace</span><span data-i18n>nearby</span></li>
               <li><span data-i18n>Gyeongbokgung &amp; Bukchon</span><span data-i18n>short taxi ride</span></li>
             </ul>
+            <p style="margin-top:28px"><a class="btn btn--md btn--ghost" id="maps-link" href="https://maps.app.goo.gl/4vPDwSEmPzW6wHfr7" target="_blank" rel="noopener" data-i18n>Open in Google Maps</a></p>
           </div>
         </section>
 
@@ -108,14 +109,15 @@
     </main>
   </div>
 
-  <script src="js/config.js?v=20261221f"></script>
-  <script src="js/i18n-ko.js?v=20261221f"></script>
-  <script src="js/core.js?v=20261221f"></script>
+  <script src="js/config.js?v=20261222a"></script>
+  <script src="js/i18n-ko.js?v=20261222a"></script>
+  <script src="js/core.js?v=20261222a"></script>
   <script>
     (function () {
       const { C, t, money, chrome, staticBg, footer, factsHTML, esc, logo } = PJ;
       document.getElementById("name-logo").innerHTML = logo("logo");
       chrome("about.html");
+      if (C.contact.mapsUrl) document.getElementById("maps-link").href = C.contact.mapsUrl;
       footer();
       staticBg(document.getElementById("bg"), C.photos[1]);
 

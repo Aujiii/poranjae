@@ -152,9 +152,10 @@ window.PORANJAE_CONFIG = {
   paymentHoldMinutes: 20,
 
   contact: {
-    email: "stay@poranjae.example",  // replace with the real address
+    email: "poranjae1934@gmail.com",
     phone: "+82 10-0000-0000",       // replace
     address: "Jongno-gu, Seoul",
+    mapsUrl: "https://maps.app.goo.gl/4vPDwSEmPzW6wHfr7",
     instagram: { handle: "@poranjae1934", url: "https://www.instagram.com/poranjae1934" }
   },
 

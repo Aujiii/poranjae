@@ -253,7 +253,8 @@
   const contactHTML = () => {
     const ig = C.contact.instagram;
     return `<a href="mailto:${C.contact.email}">${C.contact.email}</a>` +
-      (ig ? `<a class="ig" href="${ig.url}" target="_blank" rel="noopener">${instagramIcon}<span>${ig.handle}</span></a>` : "");
+      (ig ? `<a class="ig" href="${ig.url}" target="_blank" rel="noopener">${instagramIcon}<span>${ig.handle}</span></a>` : "") +
+      (C.contact.mapsUrl ? `<a class="ig" href="${C.contact.mapsUrl}" target="_blank" rel="noopener">${icon.pin}<span>${t("Find us on Google Maps")}</span></a>` : "");
   };
 
   /* ---------------- Shared chrome ---------------- */

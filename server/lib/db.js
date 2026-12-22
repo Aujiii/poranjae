@@ -5,7 +5,7 @@ import path from "node:path";
 
 export function fileDb(file) {
   fs.mkdirSync(path.dirname(file), { recursive: true });
-  let data = { bookings: [], holds: [], blocks: {} };
+  let data = { bookings: [], holds: [], blocks: {}, external: {} };
   if (fs.existsSync(file)) data = { ...data, ...JSON.parse(fs.readFileSync(file, "utf8")) };
   return {
     data,
@@ -18,6 +18,6 @@ export function fileDb(file) {
 }
 
 export function memoryDb() {
-  const data = { bookings: [], holds: [], blocks: {} };
+  const data = { bookings: [], holds: [], blocks: {}, external: {} };
   return { data, save() {} };
 }

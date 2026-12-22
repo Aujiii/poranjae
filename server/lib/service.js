@@ -2,15 +2,17 @@
 // availability and refunds; the browser never decides how much is charged
 // or refunded.
 import crypto from "node:crypto";
+import { nightsToRanges } from "./ical.js";
 
 export class HttpError extends Error {
   constructor(status, message) { super(message); this.status = status; }
 }
 const bad = (msg) => new HttpError(400, msg);
 
-export function createService({ PJ, db, portone, now = () => new Date() }) {
+export function createService({ PJ, db, portone, now = () => new Date(), notify = null, log = console }) {
   const { C, D, quote, validateStay, refundFor, PAY_METHODS, chargeAmount } = PJ;
   const S = db.data;
+  S.external = S.external || {};
   const pc = C.payment.portone;
   const CHANGE_CUTOFF = C.changeCutoffDays ?? 7;
 
@@ -34,7 +36,7 @@ export function createService({ PJ, db, portone, now = () => new Date() }) {
 
   /** Nights that can't be sold. `except` = a booking code or hold paymentId to ignore. */
   function blockedNights(prop, except = {}) {
-    const set = new Set([...(C.properties[prop]?.blocked || []), ...(S.blocks[prop] || [])]);
+    const set = new Set([...(C.properties[prop]?.blocked || []), ...(S.blocks[prop] || []), ...(S.external[prop]?.nights || [])]);
     for (const b of S.bookings) {
       if (b.property === prop && b.status === "confirmed" && b.code !== except.code)
         D.nights(b.checkIn, b.checkOut).forEach((n) => set.add(n));
@@ -54,6 +56,18 @@ export function createService({ PJ, db, portone, now = () => new Date() }) {
   }
 
   const publicBooking = (b) => JSON.parse(JSON.stringify(b));
+
+  /** Sends the booking emails in the background and notes the result in the booking's history. */
+  function emit(event, b, extra = {}) {
+    if (!notify) return;
+    Promise.resolve()
+      .then(() => notify(event, publicBooking(b), extra))
+      .then((r) => { if (r && r.sent) { b.history.push({ at: now().toISOString(), what: r.sent }); db.save(); } })
+      .catch((e) => {
+        log.warn(`Email for ${b.code} (${event}) failed: ${e.message}`);
+        b.history.push({ at: now().toISOString(), what: `Email not sent (${event}): ${e.message}` }); db.save();
+      });
+  }
   const guestCount = (g) => g.adults + g.children;
 
   function cleanGuests(g = {}, prop) {
@@ -163,6 +177,7 @@ export function createService({ PJ, db, portone, now = () => new Date() }) {
         const q = quote(prop, checkIn, checkOut, guestCount(guests));
         const code = newCode();
         const hold = createHold({ kind: "new", code, property: prop, checkIn, checkOut, guests, guest, method: str(body.method, 20), krw: q.total, orderName: `${C.properties[prop].name} · ${q.nights} nights` });
+        hold.lang = body.lang === "ko" ? "ko" : "en";
         return { code, payment: portoneRequest(hold, guest), krw: q.total, expiresAt: hold.expiresAt };
       });
     },
@@ -209,7 +224,7 @@ export function createService({ PJ, db, portone, now = () => new Date() }) {
             code: hold.code, property: hold.property, checkIn: hold.checkIn, checkOut: hold.checkOut, nights: q.nights,
             guests: hold.guests, guest: hold.guest, price: { rows: q.rows, total: q.total, vat: q.vat },
             payment: { status: "paid", provider: "portone", method: hold.method, amount: hold.krw, refunded: 0, transactionId: hold.paymentId, charges: [charge], refunds: [] },
-            status: "confirmed", createdAt: at, updatedAt: at, history: [{ at, what: "Booked and paid" }]
+            status: "confirmed", lang: hold.lang || "en", createdAt: at, updatedAt: at, history: [{ at, what: "Booked and paid" }]
           };
           S.bookings.push(b);
         } else {
@@ -223,6 +238,7 @@ export function createService({ PJ, db, portone, now = () => new Date() }) {
         }
         hold.status = "done";
         db.save();
+        emit(hold.kind === "new" ? "booked" : "changed", b, { paidKrw: hold.krw });
         return publicBooking(b);
       });
     },
@@ -264,6 +280,7 @@ export function createService({ PJ, db, portone, now = () => new Date() }) {
         Object.assign(b, { checkIn, checkOut, nights: q.nights, price: { rows: q.rows, total: q.total, vat: q.vat }, updatedAt: at });
         b.history.push({ at, what: `Dates changed from ${from} to ${D.range(checkIn, checkOut)}${delta < 0 ? ` · refunded ₩${(-delta).toLocaleString("en-US")}` : ""}` });
         db.save();
+        emit("changed", b, { refundedKrw: Math.max(0, -delta) });
         return { booking: publicBooking(b), refundedKrw: Math.max(0, -delta) };
       });
     },
@@ -290,9 +307,25 @@ export function createService({ PJ, db, portone, now = () => new Date() }) {
         b.status = "cancelled"; b.cancelledAt = now().toISOString();
         b.history.push({ at: b.cancelledAt, what: `Cancelled by guest · refund ₩${rf.amount.toLocaleString("en-US")}` });
         db.save();
+        emit("cancelled", b, { refundedKrw: rf.amount, by: "guest" });
         return { booking: publicBooking(b), refundedKrw: rf.amount };
       });
     },
+
+    /** This site's own bookings and closed nights, for other calendars (Airbnb) to import.
+        Nights imported from those calendars are left out so they don't echo back. */
+    calendarEvents(prop) {
+      if (!C.properties[prop]) throw new HttpError(404, "Unknown house.");
+      const since = D.iso(D.addDays(D.today(), -30));
+      const events = S.bookings
+        .filter((b) => b.property === prop && b.status === "confirmed" && b.checkOut >= since)
+        .map((b) => ({ uid: `${b.code}@poranjae`, start: b.checkIn, end: b.checkOut, summary: "Reserved (Poranjae website)" }));
+      const closed = [...new Set([...(C.properties[prop].blocked || []), ...(S.blocks[prop] || [])])].filter((n) => n >= since);
+      for (const r of nightsToRanges(closed, D)) events.push({ uid: `closed-${prop}-${r.start}@poranjae`, start: r.start, end: r.end, summary: "Closed" });
+      return events.sort((a, b) => a.start.localeCompare(b.start));
+    },
+
+    properties() { return Object.keys(C.properties); },
 
     /* ---------- host ---------- */
     hostList() { return S.bookings.map(publicBooking); },
@@ -314,6 +347,7 @@ export function createService({ PJ, db, portone, now = () => new Date() }) {
         b.status = "cancelled"; b.cancelledAt = now().toISOString();
         b.history.push({ at: b.cancelledAt, what: `Cancelled by host · refund ₩${due.toLocaleString("en-US")}` });
         db.save();
+        emit("cancelled", b, { refundedKrw: due, by: "host" });
         return publicBooking(b);
       });
     }

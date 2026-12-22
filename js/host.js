@@ -70,7 +70,33 @@
   const today = () => D.iso(D.today());
   const methodLabel = (id) => PAY_METHODS.find((m) => m.id === id)?.label || id;
 
-  function renderAll() { renderStats(); renderTable(); renderBlocks(); }
+  function renderAll() { renderStats(); renderTable(); renderBlocks(); renderSync(); }
+
+  /* Airbnb calendar sync: status, "check now", and this site's link for Airbnb */
+  function renderSync() {
+    const box = $("#sync"), cal = Bookings._calendar;
+    if (!cal) {
+      box.innerHTML = `<h3>Airbnb calendar</h3><p class="section-sub">Airbnb sync and the calendar link for Airbnb run on the booking server. They appear here once the server is live.</p>`;
+      return;
+    }
+    const s = (cal.sync || {})[house], url = (cal.exportUrls || {})[house];
+    const ago = (iso) => { if (!iso) return "never"; const m = Math.round((Date.now() - new Date(iso)) / 60000); return m < 1 ? "just now" : m < 60 ? `${m} min ago` : `${Math.round(m / 60)} h ago`; };
+    box.innerHTML = `<h3>Airbnb calendar</h3>
+      ${s ? `<p class="sync__status ${s.ok ? "is-ok" : "is-bad"}">${s.ok ? `Synced ${ago(s.checkedAt)} · ${s.nights} night${s.nights === 1 ? "" : "s"} closed by Airbnb bookings` : `Last check failed (${esc(s.error || "unknown error")}) · using the result from ${ago(s.lastSuccessAt)}`}</p>
+        <button class="mini-btn" type="button" id="sync-now">Check Airbnb now</button>`
+        : `<p class="section-sub">No Airbnb calendar is connected for this house.</p>`}
+      ${url ? `<h3 style="margin-top:22px">Link for Airbnb</h3>
+        <p class="section-sub">In Airbnb: Calendar → Availability → Connect calendars → Import calendar. Paste this link so bookings made here close the same nights on Airbnb.</p>
+        <div class="sync__link"><input readonly value="${esc(url)}" aria-label="Calendar link for Airbnb"><button class="mini-btn" type="button" id="sync-copy">Copy</button></div>` : ""}`;
+    $("#sync-now")?.addEventListener("click", async (e) => {
+      e.target.disabled = true; e.target.textContent = "Checking…";
+      try { await Bookings.host.syncNow(token()); renderSync(); } catch (ex) { flash("error", esc(ex.message)); e.target.disabled = false; }
+    });
+    $("#sync-copy")?.addEventListener("click", (e) => {
+      const input = box.querySelector("input"); input.select();
+      navigator.clipboard?.writeText(input.value); e.target.textContent = "Copied";
+    });
+  }
 
   function renderStats() {
     const rs = list(), t = today();

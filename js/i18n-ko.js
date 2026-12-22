@@ -290,6 +290,10 @@ window.PJ_I18N.ko = {
   "Show booking panel": "예약 패널 열기",
   "Hide booking panel": "예약 패널 닫기",
 
+  /* ---- Maps ---- */
+  "Find us on Google Maps": "Google 지도에서 보기",
+  "Open in Google Maps": "Google 지도에서 열기",
+
   /* ---- Gallery ---- */
   "Gallery": "갤러리",
   "Poranjae 34 · Jongno, Seoul": "포란재 34 · 서울 종로",
