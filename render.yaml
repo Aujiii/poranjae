@@ -1,0 +1,38 @@
+# Render Blueprint: creates the Poranjae booking server in one step.
+# Render dashboard → New → Blueprint → pick this repository.
+# Secret values marked "sync: false" are asked for when you create it
+# (leave any you don't have yet empty and add them later under Environment).
+services:
+  - type: web
+    name: poranjae
+    runtime: node
+    region: singapore          # closest Render region to Seoul
+    plan: starter              # the free plan has no disk, so bookings would be lost
+    buildCommand: cd server && npm ci --omit=dev
+    startCommand: node server/server.js
+    healthCheckPath: /api/health
+    disk:
+      name: data
+      mountPath: /var/data
+      sizeGB: 1
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: DATA_FILE
+        value: /var/data/bookings.json
+      - key: HOST_TOKEN          # passcode for host.html (shown under Environment)
+        generateValue: true
+      - key: CALENDAR_KEY        # secret part of the calendar link for Airbnb
+        generateValue: true
+      - key: PUBLIC_URL          # e.g. https://poranjae.onrender.com, later your domain
+        sync: false
+      - key: AIRBNB_ICAL_34      # Airbnb's export link for Poranjae 34
+        sync: false
+      - key: MAIL_USER
+        value: poranjae1934@gmail.com
+      - key: MAIL_APP_PASSWORD   # Gmail app password (16 letters)
+        sync: false
+      - key: PORTONE_API_SECRET  # later, once PortOne is set up
+        sync: false
+      - key: PORTONE_WEBHOOK_SECRET
+        sync: false

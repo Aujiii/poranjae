@@ -85,6 +85,26 @@ The server sends from Gmail: a confirmation, date-change or cancellation email t
 
 If sending fails, the booking still goes through and its history on the host page says "Email not sent". Gmail allows about 500 emails a day, which is plenty. The wording is in `server/lib/mail.js`. Check-in details will be added there once they're ready.
 
+## Hosting on Render
+
+`render.yaml` sets everything up: a Node server in Singapore with a 1 GB disk for bookings. Render takes a daily snapshot of the disk.
+
+1. Sign in at render.com with GitHub and allow access to this repository.
+2. **New → Blueprint**, then pick `poranjae`. Render reads `render.yaml`.
+3. It asks for the values marked secret. Fill in what you have and leave the rest empty:
+   - `PUBLIC_URL`: put `https://poranjae.onrender.com` for now (Render shows the real address after the first deploy; use your domain later).
+   - `AIRBNB_ICAL_34`: the Airbnb export link.
+   - `MAIL_APP_PASSWORD`: the Gmail app password.
+   - `PORTONE_*`: later.
+4. **Apply.** The first build takes a few minutes. Every push to `main` redeploys.
+5. Under the service's **Environment** tab you'll find `HOST_TOKEN` (the host page passcode) and `CALENDAR_KEY`, both generated. The calendar link for Airbnb is
+   `PUBLIC_URL/calendar/poranjae-34.ics?key=CALENDAR_KEY`.
+6. **Domain.** Under Settings → Custom Domains, add it and create the DNS records Render shows at your registrar. HTTPS is automatic. Then update `PUBLIC_URL`.
+
+Cost: the Starter plan (needed for the disk) is about US$7 a month, plus a few cents for the disk. The free plan can't keep files, so bookings would be lost.
+
+While `config.js` is on `"demo"`, the Render copy of the site still uses demo bookings, and its host page shows the demo view. Use the link from step 5 for Airbnb. Once PortOne is in and `payment.provider` is `"portone"`, the host page shows the sync status and the link itself.
+
 ## Server settings (all environment variables)
 
 | Name | Needed | What |

@@ -42,6 +42,7 @@ export function createApp({ service, hostToken, verifyWebhook, calendarKey = "",
   const baseUrl = (req) => (publicUrl || `${req.headers["x-forwarded-proto"] || "http"}://${req.headers.host}`).replace(/\/$/, "");
   const calendarUrl = (req, prop) => `${baseUrl(req)}/calendar/poranjae-${prop}.ics?key=${encodeURIComponent(calendarKey)}`;
   const routes = {
+    "GET /api/health": () => ({ ok: true }),
     "GET /api/availability": (q) => ({ nights: service.availability(q.get("property"), { code: q.get("code"), email: q.get("email") }) }),
     "POST /api/bookings/prepare": (_, b) => service.prepareBooking(b),
     "POST /api/payments/complete": (_, b) => service.completePayment(b.paymentId).then((booking) => ({ booking })),
