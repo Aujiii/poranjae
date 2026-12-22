@@ -204,10 +204,6 @@ img { max-width: 100%; display: block; }
   transition: transform .55s var(--ease);
 }
 .toggle[data-active="36"] .toggle__thumb { transform: translateX(100%); }
-.toggle--single { width: 230px; grid-template-columns: 1fr; }
-.toggle--single button span { white-space: nowrap; }
-.toggle--single .toggle__thumb { width: 100%; }
-.toggle--single button { cursor: default; pointer-events: none; }
 .toggle button {
   position: relative; z-index: 1; border: 0; background: none;
   font-family: var(--serif); font-size: 22px; letter-spacing: .02em; text-transform: uppercase;
@@ -316,6 +312,7 @@ img { max-width: 100%; display: block; }
 .facts li { display: flex; align-items: center; gap: 18px; font-size: 23px; min-height: 36px; }
 .facts svg { width: 38px; height: 38px; flex: none; }
 .hero__toggle { margin-top: auto; align-self: flex-start; margin-left: 44px; }
+.hero__info:not(:has(.toggle)) #info-open { margin-block: auto; } /* one stay: no switch, centre the facts */
 .hero__soon {
   flex: 1; display: flex; flex-direction: column; justify-content: center;
   text-align: center; gap: 40px; font-size: 31px; font-weight: 600; padding-bottom: 60px;

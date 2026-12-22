@@ -33,8 +33,7 @@
   // One button per house in config.js; with a single house it's a name tag.
   toggle.insertAdjacentHTML("beforeend", houses.map((h) =>
     `<button type="button" data-prop="${h.id}" aria-pressed="${h.id === prop}"><span>${t(h.name)}</span></button>`).join(""));
-  toggle.classList.toggle("toggle--single", houses.length === 1);
-  if (houses.length === 1) toggle.querySelector("button").tabIndex = -1;
+  if (houses.length === 1) toggle.remove(); // one stay: no switch needed
 
   const cal = new RangeCalendar(document.getElementById("cal"), {
     property: "34",
@@ -55,8 +54,10 @@
   function setProp(id, first) {
     prop = id;
     const p = C.properties[id];
-    toggle.dataset.active = id;
-    toggle.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.prop === id));
+    if (toggle.isConnected) {
+      toggle.dataset.active = id;
+      toggle.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.prop === id));
+    }
     const open = p.status === "open";
     if (open) { lead.textContent = t(p.lead); facts.innerHTML = factsHTML(p); }
     if (first) {
