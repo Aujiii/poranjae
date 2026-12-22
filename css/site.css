@@ -204,6 +204,10 @@ img { max-width: 100%; display: block; }
   transition: transform .55s var(--ease);
 }
 .toggle[data-active="36"] .toggle__thumb { transform: translateX(100%); }
+.toggle--single { width: 230px; grid-template-columns: 1fr; }
+.toggle--single button span { white-space: nowrap; }
+.toggle--single .toggle__thumb { width: 100%; }
+.toggle--single button { cursor: default; pointer-events: none; }
 .toggle button {
   position: relative; z-index: 1; border: 0; background: none;
   font-family: var(--serif); font-size: 22px; letter-spacing: .02em; text-transform: uppercase;
@@ -646,6 +650,7 @@ img { max-width: 100%; display: block; }
 .craft .ko { font-family: var(--sans); font-size: 14px; color: var(--muted); letter-spacing: .06em; }
 .craft p { font-size: 20px; line-height: 1.4; margin: 10px 0 0; }
 .houses { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+.houses > .house:only-child { grid-column: 1 / -1; min-height: 520px; }
 .house { position: relative; border-radius: var(--radius-photo); overflow: hidden; min-height: 420px; color: #fff; padding: 36px; display: flex; flex-direction: column; justify-content: flex-end; }
 .house .bg__slide { opacity: 1; transform: none; z-index: 0; }
 .house::after { content: ""; position: absolute; inset: 0; z-index: 1; background: linear-gradient(180deg, rgba(0,0,0,.35), rgba(0,0,0,.2) 40%, rgba(0,0,0,.65)); }

@@ -53,7 +53,7 @@ const krw = (n) => `₩${Math.round(n || 0).toLocaleString("en-US")}`;
  */
 export function createMailer({ PJ, send, from, hostEmail, publicUrl = "" }) {
   const { C, D } = PJ;
-  const KO_NAMES = { "34": "포란재 34", "36": "포란재 36" };
+  const KO_NAMES = { "34": "포란재 34" };
 
   function fmtDate(iso, lang) {
     return D.parse(iso).toLocaleDateString(lang === "ko" ? "ko-KR" : "en-US", { weekday: "short", year: "numeric", month: "short", day: "numeric" });

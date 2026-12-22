@@ -28,7 +28,7 @@
   $("#head-sub").textContent = `${t(p().name)} · ${t("Jongno, Seoul")}`;
   $("[data-ci]").textContent = C.checkInTime; $("[data-co]").textContent = C.checkOutTime;
 
-  if (requested !== state.prop) {
+  if (requested !== state.prop && C.properties[requested]) {
     note(t("{name} isn't open for booking yet — here's {open}.", { name: t(C.properties[requested]?.name || "That house"), open: t(p().name) }), "warn");
   }
 

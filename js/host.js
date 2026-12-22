@@ -30,6 +30,7 @@
 
   async function boot() {
     $("#sample").hidden = Bookings.remote; // samples are a demo-only convenience
+    $("#house-seg").hidden = Object.keys(C.properties).length < 2;
     $("#house-seg").innerHTML = Object.values(C.properties).map((p) =>
       `<button type="button" data-h="${p.id}" aria-pressed="${p.id === house}">${p.name}${p.status !== "open" ? " · soon" : ""}</button>`).join("");
     $("#house-seg").addEventListener("click", (e) => {

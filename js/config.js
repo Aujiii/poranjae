@@ -87,26 +87,6 @@ window.PORANJAE_CONFIG = {
       // Nights the host has closed (YYYY-MM-DD). The host page adds to this
       // in the browser; list permanent closures here.
       blocked: []
-    },
-    "36": {
-      id: "36",
-      name: "Poranjae 36",
-      status: "coming-soon",
-      lead: "Dreaming it. Building it. Almost Ready.",
-      bedrooms: null,
-      bathrooms: null,
-      sizeSqm: null,
-      maxGuests: 8,
-      baseGuests: 6,
-      extraGuestFee: 30000,
-      minNights: 2,
-      maxNights: 28,
-      nightly: 450000,
-      weekendNightly: 520000,
-      cleaningFee: 80000,
-      weeklyDiscount: 0.10,
-      photo: "assets/photos/slide-9.jpg",
-      blocked: []
     }
   },
 

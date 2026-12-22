@@ -25,7 +25,6 @@ window.PJ_I18N.ko = {
   /* ---- Houses ---- */
   "Poranjae": "포란재",
   "Poranjae 34": "포란재 34",
-  "Poranjae 36": "포란재 36",
   "That house": "선택하신 집",
   "A spacious premium Hanok from 1934 restored with care and love in 2026 using traditional methods and materials.": "1934년에 지어진 넉넉한 프리미엄 한옥을 2026년, 전통 방식과 재료로 정성껏 되살렸습니다.",
   "Dreaming it. Building it. Almost Ready.": "꿈꾸고, 짓고, 이제 거의 다 왔습니다.",
@@ -47,7 +46,6 @@ window.PJ_I18N.ko = {
   /* ---- Homepage ---- */
   "Select your travel dates": "여행 날짜 선택",
   "A hanok from 1934, given a second life.": "1934년의 한옥, 두 번째 삶을 얻다.",
-  "Two neighbouring houses in Jongno, restored by hand with red pine, clay, hanji and giwa tiles. Poranjae 34 is open for guests now; Poranjae 36 is taking shape.": "종로의 이웃한 두 채의 집을 소나무, 흙, 한지와 기와로 손수 복원했습니다. 포란재 34는 지금 손님을 맞고 있고, 포란재 36은 모습을 갖춰 가고 있습니다.",
   "Our Story": "우리의 이야기",
 
   /* ---- Calendar ---- */
@@ -272,8 +270,6 @@ window.PJ_I18N.ko = {
   "Confirming payment…": "결제를 확인하는 중…",
 
   /* ---- Homepage, below the fold ---- */
-  "Two neighbouring houses in Jongno, restored by hand with red pine, clay, hanji and giwa tiles.": "종로의 이웃한 두 채의 한옥을 소나무와 흙, 한지와 기와로 손수 고쳐 지었습니다.",
-  "Poranjae 34 is open for guests now; Poranjae 36 is taking shape next door.": "포란재 34는 지금 손님을 맞고 있으며, 바로 옆 포란재 36은 준비 중입니다.",
   "Your stay at Poranjae 34": "포란재 34에서의 머무름",
   "The whole house is yours: three bedrooms, three bathrooms and a private courtyard.": "침실 셋, 욕실 셋, 그리고 마당까지 집 전체를 온전히 쓰실 수 있습니다.",
   "Six guests are included in the rate and the house sleeps up to eight. Hyehwa Station is a five-minute walk away.": "기본 요금에 6인이 포함되며 최대 8인까지 머무실 수 있습니다. 혜화역까지 걸어서 5분입니다.",
@@ -289,6 +285,11 @@ window.PJ_I18N.ko = {
   "Take a look": "둘러보기",
   "Show booking panel": "예약 패널 열기",
   "Hide booking panel": "예약 패널 닫기",
+
+  /* ---- One house for now ---- */
+  "Restored by hand in Jongno with red pine, clay, hanji and giwa tiles.": "종로의 한옥을 소나무와 흙, 한지와 기와로 손수 고쳐 지었습니다.",
+  "Poranjae 34 is open for guests now.": "포란재 34는 지금 손님을 맞고 있습니다.",
+  "Stay at Poranjae 34": "포란재 34에 머물기",
 
   /* ---- Maps ---- */
   "Find us on Google Maps": "Google 지도에서 보기",
@@ -335,8 +336,6 @@ window.PJ_I18N.ko = {
   "A timber-framed hanok is built in Jongno, around a small open courtyard.": "종로에 작은 안마당을 품은 목조 한옥이 지어집니다.",
   "Restoration": "복원",
   "The frame, roof, walls and floors are restored using traditional techniques, and the house opens to guests as Poranjae 34.": "골조와 지붕, 벽과 바닥을 전통 기법으로 복원하고 포란재 34라는 이름으로 손님을 맞기 시작합니다.",
-  "Next": "다음",
-  "The house next door is being restored now. A new chapter is taking shape.": "지금 이웃한 집을 복원하고 있습니다. 새로운 이야기가 모습을 갖춰 가고 있습니다.",
   "Craft": "솜씨",
   "Traditional methods, honest materials": "전통 방식, 정직한 재료",
   "Timber frame": "목구조",
@@ -348,7 +347,6 @@ window.PJ_I18N.ko = {
   "Ondol floors": "온돌",
   "Warm floors in the cold months: sit, sleep and linger close to the ground.": "추운 계절에도 따뜻한 바닥에서 앉고, 자고, 머무르세요.",
   "Stay": "숙박",
-  "Two houses, side by side": "나란히 선 두 채의 집",
   "Neighbourhood": "동네",
   "A 5-minute walk from Hyehwa Station (Line 4) and 2 minutes from the nearest bus stop, close to the small theatres of Daehak-ro, the hillside walls of Naksan and the old palaces.": "혜화역(4호선)에서 걸어서 5분, 가장 가까운 버스 정류장에서 2분 거리입니다. 대학로의 소극장들, 낙산의 성곽길, 옛 궁궐이 가까이 있습니다.",
   "Hyehwa Station, Line 4": "혜화역 (4호선)",

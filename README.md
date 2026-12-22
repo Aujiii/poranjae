@@ -113,7 +113,7 @@ While `config.js` is on `"demo"`, the Render copy of the site still uses demo bo
 | `DATA_FILE` | yes on a host | Booking store, on a persistent disk. Back it up |
 | `PUBLIC_URL` | recommended | `https://your-domain`, used in emails and the Airbnb link |
 | `CALENDAR_KEY` | for Airbnb | Secret part of the calendar link for Airbnb |
-| `AIRBNB_ICAL_34` (`_36` later) | for Airbnb | Airbnb's export link for each house |
+| `AIRBNB_ICAL_34` | for Airbnb | Airbnb's export link for each house |
 | `MAIL_USER`, `MAIL_APP_PASSWORD`, `HOST_EMAIL` | for emails | Gmail sender and app password |
 | `PORTONE_API_SECRET`, `PORTONE_WEBHOOK_SECRET` | for payments | Without them the server runs, but paying online says "contact us" |
 | `PORT`, `SYNC_MINUTES` | no | Defaults 8000 and 15 |
@@ -125,7 +125,7 @@ Until PortOne is ready, the server can still go live with Airbnb sync and emails
 - **Not verified:** nothing has run against a real PortOne account, because none is connected. Do step 5 before taking real bookings. In particular, check how Eximbay and PayPal behave in their test channels: required customer fields, currency, and refund timing.
 
 ### Before launch
-- The booking store is a JSON file. That's fine for two houses on one server. If you run several server copies, move to a database.
+- The booking store is a JSON file. That's fine for a house or two on one server. If you run several server copies, move to a database.
 - Check-in details (door code, directions) aren't in the emails yet. Add them to `server/lib/mail.js`, or send them separately a few days before arrival.
 - Rate-limit `/api/bookings/lookup` at your host or proxy.
 - **Content to check:** prices in `config.js` are placeholders. Check the About and FAQ text, which assumes heating and air-conditioning, no parking and so on, plus the house rules and contact details.

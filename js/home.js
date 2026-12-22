@@ -18,7 +18,9 @@
   dotEls.forEach((d, i) => d.addEventListener("click", () => show.go(i)));
 
   /* State */
-  let prop = new URLSearchParams(location.search).get("house") === "36" ? "36" : "34";
+  const houses = Object.values(C.properties);
+  const asked = new URLSearchParams(location.search).get("house");
+  let prop = C.properties[asked] ? asked : (houses.find((h) => h.status === "open") || houses[0]).id;
   let stay = { checkIn: null, checkOut: null };
 
   const lead = document.getElementById("lead");
@@ -28,6 +30,11 @@
   const bookCard = document.getElementById("book");
   const cta = document.getElementById("cta");
   const toggle = document.getElementById("toggle");
+  // One button per house in config.js; with a single house it's a name tag.
+  toggle.insertAdjacentHTML("beforeend", houses.map((h) =>
+    `<button type="button" data-prop="${h.id}" aria-pressed="${h.id === prop}"><span>${t(h.name)}</span></button>`).join(""));
+  toggle.classList.toggle("toggle--single", houses.length === 1);
+  if (houses.length === 1) toggle.querySelector("button").tabIndex = -1;
 
   const cal = new RangeCalendar(document.getElementById("cal"), {
     property: "34",
