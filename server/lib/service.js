@@ -10,9 +10,13 @@ export class HttpError extends Error {
 const bad = (msg) => new HttpError(400, msg);
 
 export function createService({ PJ, db, portone, now = () => new Date(), notify = null, log = console }) {
-  const { C, D, quote, validateStay, refundFor, PAY_METHODS, chargeAmount } = PJ;
+  const { C, D, quote, validateStay, refundFor, PAY_METHODS, chargeAmount, cleanShuttle } = PJ;
   const S = db.data;
   S.external = S.external || {};
+  S.reviews = S.reviews || [];
+  const SHUTTLE_CUTOFF = C.shuttle?.changeCutoffDays ?? 2;
+  const cleanExtras = (e) => ({ shuttle: cleanShuttle(e && e.shuttle) });
+  const shuttleDesc = (sh) => sh ? [sh.arrival ? `arrival ${sh.arrival}` : "", sh.departure ? `departure ${sh.departure}` : ""].filter(Boolean).join(", ") : "none";
   const pc = C.payment.portone;
   const CHANGE_CUTOFF = C.changeCutoffDays ?? 7;
 
@@ -69,6 +73,13 @@ export function createService({ PJ, db, portone, now = () => new Date(), notify 
       });
   }
   const guestCount = (g) => g.adults + g.children;
+  function describeChange(b, checkIn, checkOut, extras) {
+    const parts = [];
+    if (checkIn !== b.checkIn || checkOut !== b.checkOut) parts.push(`Dates changed from ${D.range(b.checkIn, b.checkOut)} to ${D.range(checkIn, checkOut)}`);
+    const was = (b.extras && b.extras.shuttle) || null, now_ = extras.shuttle || null;
+    if (JSON.stringify(was) !== JSON.stringify(now_)) parts.push(`Shuttle: ${shuttleDesc(now_)}`);
+    return parts.join(" · ") || "Updated";
+  }
 
   function cleanGuests(g = {}, prop) {
     const n = (v) => Number.isInteger(v) && v >= 0 ? v : NaN;
@@ -108,7 +119,7 @@ export function createService({ PJ, db, portone, now = () => new Date(), notify 
     return req;
   }
 
-  function createHold({ kind, code, property, checkIn, checkOut, guests, guest, method, krw, orderName }) {
+  function createHold({ kind, code, property, checkIn, checkOut, guests, guest, method, krw, orderName, extras }) {
     const m = PAY_METHODS.find((x) => x.id === method);
     const ch = m && pc.channels[m.channel];
     if (!m || !ch?.enabled) throw bad("That payment method isn't available.");
@@ -116,7 +127,7 @@ export function createService({ PJ, db, portone, now = () => new Date(), notify 
     const { amount, currency } = chargeAmount(krw, m.channel);
     const hold = {
       paymentId: `${code}-${kind === "new" ? "B" : "C"}${Date.now().toString(36).toUpperCase()}${crypto.randomBytes(2).toString("hex").toUpperCase()}`,
-      kind, code, property, checkIn, checkOut, guests, guest, method, channel: m.channel,
+      kind, code, property, checkIn, checkOut, guests, guest, extras, method, channel: m.channel,
       krw, amount, currency, orderName, status: "pending",
       createdAt: now().toISOString(),
       expiresAt: new Date(now().getTime() + (C.paymentHoldMinutes || 20) * 60000).toISOString()
@@ -174,9 +185,10 @@ export function createService({ PJ, db, portone, now = () => new Date(), notify 
         if (err) throw new HttpError(409, err);
         const guests = cleanGuests(body.guests, prop);
         const guest = cleanGuest(body.guest);
-        const q = quote(prop, checkIn, checkOut, guestCount(guests));
+        const extras = cleanExtras(body.extras);
+        const q = quote(prop, checkIn, checkOut, guestCount(guests), extras);
         const code = newCode();
-        const hold = createHold({ kind: "new", code, property: prop, checkIn, checkOut, guests, guest, method: str(body.method, 20), krw: q.total, orderName: `${C.properties[prop].name} · ${q.nights} nights` });
+        const hold = createHold({ kind: "new", code, property: prop, checkIn, checkOut, guests, guest, extras, method: str(body.method, 20), krw: q.total, orderName: `${C.properties[prop].name} · ${q.nights} nights` });
         hold.lang = body.lang === "ko" ? "ko" : "en";
         return { code, payment: portoneRequest(hold, guest), krw: q.total, expiresAt: hold.expiresAt };
       });
@@ -219,22 +231,24 @@ export function createService({ PJ, db, portone, now = () => new Date(), notify 
         const at = now().toISOString();
         let b;
         if (hold.kind === "new") {
-          const q = quote(hold.property, hold.checkIn, hold.checkOut, guestCount(hold.guests));
+          const extras = hold.extras || { shuttle: null };
+          const q = quote(hold.property, hold.checkIn, hold.checkOut, guestCount(hold.guests), extras);
           b = {
             code: hold.code, property: hold.property, checkIn: hold.checkIn, checkOut: hold.checkOut, nights: q.nights,
-            guests: hold.guests, guest: hold.guest, price: { rows: q.rows, total: q.total, vat: q.vat },
+            guests: hold.guests, guest: hold.guest, extras, price: { rows: q.rows, total: q.total, vat: q.vat },
             payment: { status: "paid", provider: "portone", method: hold.method, amount: hold.krw, refunded: 0, transactionId: hold.paymentId, charges: [charge], refunds: [] },
             status: "confirmed", lang: hold.lang || "en", createdAt: at, updatedAt: at, history: [{ at, what: "Booked and paid" }]
           };
           S.bookings.push(b);
         } else {
           b = S.bookings.find((x) => x.code === hold.code);
-          const q = quote(b.property, hold.checkIn, hold.checkOut, guestCount(b.guests));
-          const from = D.range(b.checkIn, b.checkOut);
-          Object.assign(b, { checkIn: hold.checkIn, checkOut: hold.checkOut, nights: q.nights, price: { rows: q.rows, total: q.total, vat: q.vat }, updatedAt: at });
+          const extras = hold.extras || b.extras || { shuttle: null };
+          const q = quote(b.property, hold.checkIn, hold.checkOut, guestCount(b.guests), extras);
+          const what = describeChange(b, hold.checkIn, hold.checkOut, extras);
+          Object.assign(b, { checkIn: hold.checkIn, checkOut: hold.checkOut, nights: q.nights, extras, price: { rows: q.rows, total: q.total, vat: q.vat }, updatedAt: at });
           b.payment.charges.push(charge);
           b.payment.amount += hold.krw;
-          b.history.push({ at, what: `Dates changed from ${from} to ${D.range(b.checkIn, b.checkOut)} · paid difference` });
+          b.history.push({ at, what: `${what} · paid difference` });
         }
         hold.status = "done";
         db.save();
@@ -258,31 +272,93 @@ export function createService({ PJ, db, portone, now = () => new Date(), notify 
 
     lookup({ code, email }) { return publicBooking(findBooking(code, email)); },
 
+    /** Change dates and/or the shuttle. Anything left out stays as it is.
+        Costs more → returns a payment for the difference; costs less → refunds it. */
     changeDates(body) {
       return locked(async () => {
         const b = findBooking(body.code, body.email);
         const daysOut = D.diffDays(todayIso(), b.checkIn);
-        if (b.status !== "confirmed" || daysOut < CHANGE_CUTOFF) throw new HttpError(409, `Date changes close ${CHANGE_CUTOFF} days before check-in.`);
-        const checkIn = str(body.checkIn, 10), checkOut = str(body.checkOut, 10);
-        const err = validateStay(b.property, checkIn, checkOut, null, blockedNights(b.property, { code: b.code }));
-        if (err) throw new HttpError(409, err);
-        const q = quote(b.property, checkIn, checkOut, guestCount(b.guests));
+        const checkIn = str(body.checkIn || b.checkIn, 10), checkOut = str(body.checkOut || b.checkOut, 10);
+        const extras = body.extras ? { ...(b.extras || {}), ...cleanExtras(body.extras) } : (b.extras || { shuttle: null });
+        const datesChanged = checkIn !== b.checkIn || checkOut !== b.checkOut;
+        const shuttleChanged = JSON.stringify(extras.shuttle || null) !== JSON.stringify((b.extras && b.extras.shuttle) || null);
+        if (b.status !== "confirmed" || daysOut < 0) throw new HttpError(409, "This reservation can't be changed online.");
+        if (!datesChanged && !shuttleChanged) throw bad("Nothing to change.");
+        if (datesChanged && daysOut < CHANGE_CUTOFF) throw new HttpError(409, `Date changes close ${CHANGE_CUTOFF} days before check-in.`);
+        if (shuttleChanged && daysOut < SHUTTLE_CUTOFF) throw new HttpError(409, `The shuttle can be changed online until ${SHUTTLE_CUTOFF} days before check-in.`);
+        if (datesChanged) {
+          const err = validateStay(b.property, checkIn, checkOut, null, blockedNights(b.property, { code: b.code }));
+          if (err) throw new HttpError(409, err);
+        }
+        const q = quote(b.property, checkIn, checkOut, guestCount(b.guests), extras);
         const net = b.payment.amount - b.payment.refunded;
         const delta = q.total - net;
         if (delta > 0) {
           const method = PAY_METHODS.some((m) => m.id === body.method) ? body.method : b.payment.method;
-          const hold = createHold({ kind: "change", code: b.code, property: b.property, checkIn, checkOut, guests: b.guests, guest: b.guest, method, krw: delta, orderName: `Date change ${b.code}` });
+          const hold = createHold({ kind: "change", code: b.code, property: b.property, checkIn, checkOut, guests: b.guests, guest: b.guest, extras, method, krw: delta, orderName: datesChanged ? `Date change ${b.code}` : `Shuttle ${b.code}` });
           return { payment: portoneRequest(hold, b.guest), krw: delta };
         }
-        const from = D.range(b.checkIn, b.checkOut);
-        if (delta < 0) await refundKrw(b, -delta, "Guest changed to a cheaper stay");
+        const what = describeChange(b, checkIn, checkOut, extras);
+        if (delta < 0) await refundKrw(b, -delta, datesChanged ? "Guest changed to a cheaper stay" : "Shuttle changed");
         const at = now().toISOString();
-        Object.assign(b, { checkIn, checkOut, nights: q.nights, price: { rows: q.rows, total: q.total, vat: q.vat }, updatedAt: at });
-        b.history.push({ at, what: `Dates changed from ${from} to ${D.range(checkIn, checkOut)}${delta < 0 ? ` · refunded ₩${(-delta).toLocaleString("en-US")}` : ""}` });
+        Object.assign(b, { checkIn, checkOut, nights: q.nights, extras, price: { rows: q.rows, total: q.total, vat: q.vat }, updatedAt: at });
+        b.history.push({ at, what: `${what}${delta < 0 ? ` · refunded ₩${(-delta).toLocaleString("en-US")}` : ""}` });
         db.save();
         emit("changed", b, { refundedKrw: Math.max(0, -delta) });
         return { booking: publicBooking(b), refundedKrw: Math.max(0, -delta) };
       });
+    },
+
+    /* ---------- reviews ---------- */
+    publishedReviews() {
+      return S.reviews.filter((r) => r.status === "published")
+        .map(({ source, name, from, date, rating, text, lang }) => ({ source, name, from, date, rating, text, lang }));
+    },
+    myReview(body) {
+      const b = findBooking(body.code, body.email);
+      const r = S.reviews.find((x) => x.code === b.code);
+      return r ? { rating: r.rating, text: r.text, name: r.name, from: r.from, status: r.status } : null;
+    },
+    /** A guest's review: once the stay has begun, one per booking (editable until it's published). */
+    submitReview(body) {
+      return locked(() => {
+        const b = findBooking(body.code, body.email);
+        if (b.status !== "confirmed" || b.checkIn > todayIso()) throw new HttpError(409, "You can leave a review once your stay has begun.");
+        const rating = Number(body.rating);
+        const text = str(body.text, 2000);
+        if (!Number.isInteger(rating) || rating < 1 || rating > 5) throw bad("Choose a star rating.");
+        if (text.length < 10) throw bad("Please write a few words about your stay.");
+        let r = S.reviews.find((x) => x.code === b.code);
+        if (r && r.status === "published") throw new HttpError(409, "Your review is already published. Contact us to change it.");
+        const at = now().toISOString();
+        if (!r) { r = { id: crypto.randomBytes(6).toString("hex"), source: "website", code: b.code, createdAt: at }; S.reviews.push(r); }
+        Object.assign(r, { rating, text, name: str(body.name, 60) || b.guest.firstName, from: str(body.from, 60), date: todayIso().slice(0, 7), lang: b.lang || "en", status: "pending", updatedAt: at });
+        db.save();
+        if (notify && notify.review) Promise.resolve().then(() => notify.review(publicBooking(b), { ...r })).catch((e) => log.warn(`Review email failed: ${e.message}`));
+        return { rating: r.rating, text: r.text, name: r.name, from: r.from, status: r.status };
+      });
+    },
+    hostReviews() { return S.reviews.slice().sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt))); },
+    /** action: publish | hide | delete | add (a review copied from Airbnb or Google) */
+    hostReview(body) {
+      const action = str(body.action, 10);
+      if (action === "add") {
+        const rating = Number(body.rating), source = ["airbnb", "google", "website"].includes(body.source) ? body.source : null;
+        if (!source) throw bad("Choose where the review is from.");
+        if (!Number.isInteger(rating) || rating < 1 || rating > 5) throw bad("Rating must be 1 to 5.");
+        if (!str(body.text, 2000) || !str(body.name, 60)) throw bad("Name and review text are required.");
+        S.reviews.push({ id: crypto.randomBytes(6).toString("hex"), source, name: str(body.name, 60), from: str(body.from, 60),
+          date: /^\d{4}-\d{2}$/.test(str(body.date, 7)) ? str(body.date, 7) : todayIso().slice(0, 7), rating, text: str(body.text, 2000),
+          lang: body.lang === "ko" ? "ko" : "en", status: "published", createdAt: now().toISOString() });
+      } else {
+        const i = S.reviews.findIndex((r) => r.id === str(body.id, 40));
+        if (i < 0) throw new HttpError(404, "Review not found.");
+        if (action === "delete") S.reviews.splice(i, 1);
+        else if (action === "publish" || action === "hide") S.reviews[i].status = action === "publish" ? "published" : "hidden";
+        else throw bad("Unknown action.");
+      }
+      db.save();
+      return this.hostReviews();
     },
 
     updateDetails(body) {

@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600;700&family=Urbanist:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/site.css?v=20261222d">
+  <link rel="stylesheet" href="css/site.css?v=20261226a">
 </head>
 <body>
   <div class="bg" id="bg"></div>
@@ -38,8 +38,6 @@
               <p data-i18n>In Korean architecture and naming, <b>재</b> (<i>jae</i>, 齋) is a Sino-Korean suffix used at the end of the names of houses, hanok, studies and halls. It means a quiet residence, a reading room or a retreat, not the everyday word for “house” itself.</p>
             </div>
             <figure class="name-mark">
-              <div class="name-mark__logo" id="name-logo"></div>
-              <figcaption data-i18n>A nest drawn in a few loose strokes: the place where something is held warm until it is ready.</figcaption>
               <ol class="name-chars">
                 <li><span class="name-chars__han">抱</span><span class="name-chars__ko">포 · po</span><span class="name-chars__en" data-i18n>to embrace, to hold close</span></li>
                 <li><span class="name-chars__han">卵</span><span class="name-chars__ko">란 · ran</span><span class="name-chars__en" data-i18n>egg</span></li>
@@ -108,13 +106,12 @@
     </main>
   </div>
 
-  <script src="js/config.js?v=20261222d"></script>
-  <script src="js/i18n-ko.js?v=20261222d"></script>
-  <script src="js/core.js?v=20261222d"></script>
+  <script src="js/config.js?v=20261226a"></script>
+  <script src="js/i18n-ko.js?v=20261226a"></script>
+  <script src="js/core.js?v=20261226a"></script>
   <script>
     (function () {
-      const { C, t, money, chrome, staticBg, footer, factsHTML, esc, logo } = PJ;
-      document.getElementById("name-logo").innerHTML = logo("logo");
+      const { C, t, money, chrome, staticBg, footer, factsHTML, esc } = PJ;
       chrome("about.html");
       if (C.contact.mapsUrl) document.getElementById("maps-link").href = C.contact.mapsUrl;
       footer();

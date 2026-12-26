@@ -7,7 +7,7 @@
                   The browser only opens PortOne's payment window.
    ========================================================== */
 (function () {
-  const { C, D, Store, quote, validateStay, refundFor, PAY_METHODS } = window.PJ;
+  const { C, D, Store, quote, validateStay, refundFor, PAY_METHODS, cleanShuttle } = window.PJ;
   const REMOTE = C.payment.provider === "portone";
   const PENDING = "poranjae.portonePending";
   const LAST = "poranjae.lastBooking";
@@ -90,7 +90,7 @@
       if (REMOTE) {
         const { payment } = await api("POST", "/api/bookings/prepare", {
           property: draft.prop, checkIn: draft.checkIn, checkOut: draft.checkOut,
-          guests: draft.guests, guest: draft.guest, method: draft.method, lang: window.PJ.lang
+          guests: draft.guests, guest: draft.guest, method: draft.method, lang: window.PJ.lang, extras: draft.extras
         });
         const booking = await payWithPortOne(payment, returnUrl({ pay: "portone" }), { page: "booking" });
         Bookings.remember(booking);
@@ -99,11 +99,12 @@
       const err = validateStay(draft.prop, draft.checkIn, draft.checkOut);
       if (err) throw new Error(err);
       await wait(1600);
-      const q = quote(draft.prop, draft.checkIn, draft.checkOut, draft.guests.adults + draft.guests.children);
+      const ex = { shuttle: cleanShuttle(draft.extras && draft.extras.shuttle) };
+      const q = quote(draft.prop, draft.checkIn, draft.checkOut, draft.guests.adults + draft.guests.children, ex);
       const at = new Date().toISOString();
       const b = {
         code: Store.newCode(), property: draft.prop, checkIn: draft.checkIn, checkOut: draft.checkOut, nights: q.nights,
-        guests: { ...draft.guests }, guest: { ...draft.guest, email: draft.guest.email.toLowerCase() },
+        guests: { ...draft.guests }, guest: { ...draft.guest, email: draft.guest.email.toLowerCase() }, extras: ex,
         price: { rows: q.rows, total: q.total, vat: q.vat },
         payment: { status: "paid", provider: "demo", method: draft.method, amount: q.total, refunded: 0, transactionId: demoTx(), refunds: [] },
         status: "confirmed", createdAt: at, history: [{ at, what: "Booked and paid (demo)" }]
@@ -138,19 +139,24 @@
       return Store.find(code, email);
     },
 
-    /** → { booking, refundedKrw, paidKrw } */
-    async changeDates(b, checkIn, checkOut) {
+    /** Change dates and/or the shuttle. change: { checkIn, checkOut, shuttle }; anything left out stays.
+        → { booking, refundedKrw, paidKrw } */
+    async change(b, change) {
+      const checkIn = change.checkIn || b.checkIn, checkOut = change.checkOut || b.checkOut;
+      const shuttle = "shuttle" in change ? cleanShuttle(change.shuttle) : (b.extras && b.extras.shuttle) || null;
       if (REMOTE) {
-        const r = await api("POST", "/api/bookings/change", { code: b.code, email: b.guest.email, checkIn, checkOut });
+        const r = await api("POST", "/api/bookings/change", { code: b.code, email: b.guest.email, checkIn, checkOut, extras: { shuttle } });
         if (r.payment) {
           const booking = await payWithPortOne(r.payment, returnUrl({ pay: "portone" }), { page: "manage", email: b.guest.email });
           return { booking, refundedKrw: 0, paidKrw: r.krw };
         }
         return { booking: r.booking, refundedKrw: r.refundedKrw, paidKrw: 0 };
       }
-      const err = validateStay(b.property, checkIn, checkOut, b.code);
+      const datesChanged = checkIn !== b.checkIn || checkOut !== b.checkOut;
+      const err = datesChanged ? validateStay(b.property, checkIn, checkOut, b.code) : null;
       if (err) throw new Error(err);
-      const q = quote(b.property, checkIn, checkOut, b.guests.adults + b.guests.children);
+      const ex = { ...(b.extras || {}), shuttle };
+      const q = quote(b.property, checkIn, checkOut, b.guests.adults + b.guests.children, ex);
       const delta = q.total - (b.payment.amount - (b.payment.refunded || 0));
       await wait(delta ? 1200 : 300);
       if (delta > 0) b.payment.amount += delta;
@@ -160,10 +166,38 @@
         b.payment.status = "partially_refunded";
       }
       const from = D.range(b.checkIn, b.checkOut);
-      Object.assign(b, { checkIn, checkOut, nights: q.nights, price: { rows: q.rows, total: q.total, vat: q.vat } });
-      stamp(b, `Dates changed from ${from} to ${D.range(checkIn, checkOut)}`);
+      Object.assign(b, { checkIn, checkOut, nights: q.nights, extras: ex, price: { rows: q.rows, total: q.total, vat: q.vat } });
+      stamp(b, datesChanged ? `Dates changed from ${from} to ${D.range(checkIn, checkOut)}` : "Shuttle updated");
       Store.upsert(b);
       return { booking: b, refundedKrw: Math.max(0, -delta), paidKrw: Math.max(0, delta) };
+    },
+    changeDates(b, checkIn, checkOut) { return Bookings.change(b, { checkIn, checkOut }); },
+
+    /* ---------- reviews ---------- */
+    /** Published reviews: the ones copied into config.js plus the server's (or, in demo mode, this browser's). */
+    async reviews() {
+      const fromConfig = ((C.reviews && C.reviews.items) || []).map((r) => ({ ...r }));
+      let more = [];
+      try {
+        more = REMOTE ? (await api("GET", "/api/reviews")).reviews : Store.reviews().filter((r) => r.status === "published");
+      } catch { more = []; }
+      return [...more, ...fromConfig].filter((r) => r.rating >= 1 && r.text).sort((a, b) => String(b.date || "").localeCompare(String(a.date || "")));
+    },
+    /** The guest's own review for this booking, if any. */
+    async myReview(b) {
+      if (REMOTE) return (await api("POST", "/api/reviews/mine", { code: b.code, email: b.guest.email })).review;
+      return Store.reviews().find((r) => r.code === b.code) || null;
+    },
+    /** review: { rating, text, name, from } */
+    async submitReview(b, review) {
+      if (REMOTE) return (await api("POST", "/api/reviews", { code: b.code, email: b.guest.email, ...review })).review;
+      const list = Store.reviews();
+      const old = list.find((r) => r.code === b.code);
+      const r = Object.assign(old || { id: "r" + Date.now().toString(36), code: b.code, source: "website", createdAt: new Date().toISOString() },
+        { rating: review.rating, text: review.text, name: review.name, from: review.from, date: D.iso(D.today()).slice(0, 7), status: "pending" });
+      if (!old) list.push(r);
+      Store.saveReviews(list);
+      return r;
     },
 
     async updateDetails(b, fields) {
@@ -205,6 +239,20 @@
           return r.bookings;
         }
         return Store.all();
+      },
+      async reviews(token) {
+        if (REMOTE) return (await api("GET", "/api/host/reviews", null, token)).reviews;
+        return Store.reviews();
+      },
+      /** action: "publish" | "hide" | "delete" | "add"; review fields for "add" */
+      async review(token, action, id, fields) {
+        if (REMOTE) return (await api("POST", "/api/host/reviews", { action, id, ...(fields || {}) }, token)).reviews;
+        let list = Store.reviews();
+        if (action === "add") list.push({ id: "r" + Date.now().toString(36), status: "published", createdAt: new Date().toISOString(), ...fields });
+        else if (action === "delete") list = list.filter((r) => r.id !== id);
+        else { const r = list.find((x) => x.id === id); if (r) r.status = action === "publish" ? "published" : "hidden"; }
+        Store.saveReviews(list);
+        return list;
       },
       blocks(prop) { return REMOTE ? Bookings._blocks[prop] || [] : Store.hostBlocks()[prop] || []; },
       async setBlocks(token, prop, nights) {

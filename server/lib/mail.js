@@ -6,11 +6,14 @@
 const T = {
   en: {
     booked: (b, h) => `Your stay at ${h} is confirmed · ${b.code}`,
-    changed: (b, h) => `Your new dates at ${h} · ${b.code}`,
+    changed: (b, h) => `Your reservation at ${h} has been updated · ${b.code}`,
     cancelled: (b) => `Your reservation ${b.code} has been cancelled`,
     hi: (n) => `Dear ${n},`,
-    bookedIntro: (h) => `Thank you for choosing ${h}. Your reservation is confirmed and paid. We look forward to welcoming you.`,
-    changedIntro: "Your dates have been changed. Here are the details of your stay now.",
+    bookedIntro: (h, date) => `Thank you for choosing ${h}. Your stay is confirmed, and we're truly looking forward to welcoming you on ${date}. We'll have everything ready for you.`,
+    bookedMore: "Your details are below. If there's anything we can do to make your stay special, an early arrival, a celebration or a question about Seoul, just send us a message. We'd be glad to help.",
+    changedIntro: "Your reservation has been updated. Here are the details of your stay now.",
+    message: "Send us a message", shuttle: "Shuttle", arrival: (x) => `Arrival pickup at ${x}`, departure: (x) => `Departure drop-off at ${x}`,
+    calendar: "The attached calendar file adds your stay to your calendar.",
     cancelledIntro: "Your reservation has been cancelled.",
     cancelledByHost: "We're sorry, but we had to cancel your reservation. A full refund has been issued.",
     code: "Reservation code", house: "House", checkIn: "Check-in", checkOut: "Check-out", nights: "Nights",
@@ -24,11 +27,14 @@ const T = {
   },
   ko: {
     booked: (b, h) => `${h} 예약이 확정되었습니다 · ${b.code}`,
-    changed: (b, h) => `${h} 예약 날짜가 변경되었습니다 · ${b.code}`,
+    changed: (b, h) => `${h} 예약이 변경되었습니다 · ${b.code}`,
     cancelled: (b) => `예약(번호 ${b.code})이 취소되었습니다`,
     hi: (n) => `${n}님, 안녕하세요.`,
-    bookedIntro: () => "포란재를 찾아 주셔서 감사합니다. 예약과 결제가 완료되었습니다. 곧 뵙기를 기다리겠습니다.",
-    changedIntro: "예약 날짜가 변경되었습니다. 변경된 예약 내용은 아래와 같습니다.",
+    bookedIntro: (h, date) => `포란재를 찾아 주셔서 진심으로 감사드립니다. 예약이 확정되었습니다. ${date}, 손님을 맞이할 날을 손꼽아 기다리겠습니다. 편안히 머무실 수 있도록 정성껏 준비해 두겠습니다.`,
+    bookedMore: "예약 내용은 아래와 같습니다. 이른 도착, 기념일, 서울 여행에 관한 궁금한 점 등 무엇이든 편하게 메시지를 보내 주세요. 기꺼이 도와드리겠습니다.",
+    changedIntro: "예약이 변경되었습니다. 변경된 예약 내용은 아래와 같습니다.",
+    message: "메시지 보내기", shuttle: "셔틀", arrival: (x) => `도착 시 픽업 ${x}`, departure: (x) => `출발 시 샌딩 ${x}`,
+    calendar: "첨부된 캘린더 파일로 일정을 캘린더에 추가하실 수 있습니다.",
     cancelledIntro: "예약이 취소되었습니다.",
     cancelledByHost: "죄송합니다. 부득이하게 예약을 취소하게 되었습니다. 결제하신 금액은 전액 환불됩니다.",
     code: "예약 번호", house: "숙소", checkIn: "체크인", checkOut: "체크아웃", nights: "숙박",
@@ -70,43 +76,50 @@ export function createMailer({ PJ, send, from, hostEmail, publicUrl = "" }) {
     const manageUrl = publicUrl ? `${publicUrl.replace(/\/$/, "")}/manage.html?code=${encodeURIComponent(b.code)}` : "";
     const receipt = (b.payment.charges || []).map((c) => c.receiptUrl).filter(Boolean).pop();
     const subject = t[event](b, house);
-    const intro = event === "booked" ? t.bookedIntro(house) : event === "changed" ? t.changedIntro : extra.by === "host" ? t.cancelledByHost : t.cancelledIntro;
+    const longDate = D.parse(b.checkIn).toLocaleDateString(lang === "ko" ? "ko-KR" : "en-US", { weekday: "long", month: "long", day: "numeric" });
+    const intro = event === "booked" ? t.bookedIntro(house, longDate) : event === "changed" ? t.changedIntro : extra.by === "host" ? t.cancelledByHost : t.cancelledIntro;
+    const more = event === "booked" ? t.bookedMore : "";
+    const mailto = `mailto:${C.contact.email}?subject=${encodeURIComponent(`Reservation ${b.code}`)}`;
+    const sh = b.extras && b.extras.shuttle;
 
     const rows = [[t.code, b.code], [t.house, house]];
     if (event !== "cancelled") {
       rows.push([t.checkIn, `${fmtDate(b.checkIn, lang)} · ${t.from} ${C.checkInTime}`.replace(" ·  ", " · ")],
         [t.checkOut, `${fmtDate(b.checkOut, lang)} · ${t.until} ${C.checkOutTime}`.replace(" ·  ", " · ")],
-        [t.nights, t.n(b.nights)], [t.guests, guestsText(b.guests, t)],
-        [t.paid, krw(b.payment.amount - (b.payment.refunded || 0))]);
+        [t.nights, t.n(b.nights)], [t.guests, guestsText(b.guests, t)]);
+      if (sh) rows.push([t.shuttle, [sh.arrival ? t.arrival(sh.arrival) : "", sh.departure ? t.departure(sh.departure) : ""].filter(Boolean).join(" · ") + (sh.note ? ` (${sh.note})` : "")]);
+      rows.push([t.paid, krw(b.payment.amount - (b.payment.refunded || 0))]);
     } else rows.push([t.checkIn, fmtDate(b.checkIn, lang)], [t.checkOut, fmtDate(b.checkOut, lang)]);
     if (extra.refundedKrw > 0) rows.push([t.refund, krw(extra.refundedKrw)]);
 
     const notes = [];
     if (extra.refundedKrw > 0) notes.push(t.refundNote);
-    if (event !== "cancelled") notes.push(t.soon);
+    if (event !== "cancelled") notes.push(t.soon, t.calendar);
 
     const text = [
-      t.hi(name), "", intro, "",
+      t.hi(name), "", intro, "", ...(more ? [more, ""] : []),
       ...rows.map(([k, v]) => `${k}: ${v}`), "",
       ...notes.flatMap((n) => [n, ""]),
       ...(event !== "cancelled" && manageUrl ? [`${t.manage}: ${manageUrl}`, t.manageNote(b.code), ""] : []),
       ...(event !== "cancelled" && receipt ? [`${t.receipt}: ${receipt}`, ""] : []),
       ...(C.contact.mapsUrl && event !== "cancelled" ? [`${t.map}: ${C.contact.mapsUrl}`, ""] : []),
-      t.questions, "", t.sign
+      `${t.message}: ${C.contact.email}`, t.questions, "", t.sign
     ].join("\n");
 
-    const btn = (href, label) => `<a href="${esc(href)}" style="display:inline-block;background:#0b0b0b;color:#fff;text-decoration:none;padding:12px 26px;border-radius:999px;font-size:15px">${esc(label)}</a>`;
+    const btn = (href, label, ghost) => `<a href="${esc(href)}" style="display:inline-block;margin:0 0 8px;${ghost ? "background:#fff;color:#0b0b0b;border:1px solid #0b0b0b" : "background:#0b0b0b;color:#fff;border:1px solid #0b0b0b"};text-decoration:none;padding:12px 26px;border-radius:999px;font-size:15px">${esc(label)}</a>`;
     const html = `<!doctype html><html lang="${lang}"><body style="margin:0;background:#f1efec;padding:28px 12px;font-family:Georgia,'Noto Serif KR',serif;color:#1b1714">
 <div style="max-width:560px;margin:0 auto;background:#fff;border-radius:6px;padding:36px 34px">
   <p style="margin:0 0 26px;font-size:13px;letter-spacing:.2em;text-transform:uppercase;color:#8a5a2b">Poranjae · 抱卵齋</p>
   <h1 style="font-weight:400;font-size:26px;line-height:1.25;margin:0 0 18px">${esc(subject).replace(b.code, `<span style="white-space:nowrap">${b.code}</span>`)}</h1>
   <p style="font-size:16px;line-height:1.6;margin:0 0 6px">${esc(t.hi(name))}</p>
-  <p style="font-size:16px;line-height:1.6;margin:0 0 24px">${esc(intro)}</p>
+  <p style="font-size:16px;line-height:1.6;margin:0 0 ${more ? 14 : 24}px">${esc(intro)}</p>
+  ${more ? `<p style="font-size:16px;line-height:1.6;margin:0 0 24px">${esc(more)}</p>` : ""}
   <table style="width:100%;border-collapse:collapse;font-family:Arial,'Noto Sans KR',sans-serif;font-size:14px">
     ${rows.map(([k, v]) => `<tr><td style="padding:9px 0;border-top:1px solid #e6e2dd;color:#7a736c;width:40%">${esc(k)}</td><td style="padding:9px 0;border-top:1px solid #e6e2dd;font-weight:600">${esc(v)}</td></tr>`).join("")}
   </table>
   ${notes.map((n) => `<p style="font-size:14px;line-height:1.6;color:#4d4741;margin:18px 0 0;font-family:Arial,'Noto Sans KR',sans-serif">${esc(n)}</p>`).join("")}
-  ${event !== "cancelled" && manageUrl ? `<p style="margin:26px 0 6px">${btn(manageUrl, t.manage)}</p><p style="font-size:12px;color:#7a736c;margin:6px 0 0;font-family:Arial,sans-serif">${esc(t.manageNote(b.code))}</p>` : ""}
+  <p style="margin:26px 0 6px">${event !== "cancelled" && manageUrl ? btn(manageUrl, t.manage) + " &nbsp;" : ""}${btn(mailto, t.message, true)}</p>
+  ${event !== "cancelled" && manageUrl ? `<p style="font-size:12px;color:#7a736c;margin:6px 0 0;font-family:Arial,sans-serif">${esc(t.manageNote(b.code))}</p>` : ""}
   <p style="font-size:14px;line-height:1.7;margin:26px 0 0;font-family:Arial,'Noto Sans KR',sans-serif">
     ${event !== "cancelled" && receipt ? `<a href="${esc(receipt)}" style="color:#8a5a2b">${esc(t.receipt)}</a><br>` : ""}
     ${event !== "cancelled" && C.contact.mapsUrl ? `<a href="${esc(C.contact.mapsUrl)}" style="color:#8a5a2b">${esc(t.map)}</a><br>` : ""}
@@ -116,13 +129,17 @@ export function createMailer({ PJ, send, from, hostEmail, publicUrl = "" }) {
 </div>
 <p style="text-align:center;font-family:Arial,sans-serif;font-size:12px;color:#8d867f;margin:16px 0 0">${esc(C.contact.address)}${C.contact.instagram ? ` · <a href="${esc(C.contact.instagram.url)}" style="color:#8d867f">${esc(C.contact.instagram.handle)}</a>` : ""}</p>
 </body></html>`;
-    return { to: b.guest.email, subject, text, html };
+    // A calendar entry with the same UID each time: updates replace it in apps that support it.
+    const ics = PJ.stayIcs(b, { manageUrl, sequence: Math.floor(Date.now() / 1000), cancelled: event === "cancelled" });
+    const attachments = [{ filename: `poranjae-${b.code}.ics`, content: ics, contentType: `text/calendar; charset=utf-8; method=${event === "cancelled" ? "CANCEL" : "PUBLISH"}` }];
+    return { to: b.guest.email, subject, text, html, attachments };
   }
 
   function hostEmailMsg(event, b, extra = {}) {
     const name = `${b.guest.firstName} ${b.guest.lastName}`;
     const dates = D.range(b.checkIn, b.checkOut);
-    const what = event === "booked" ? "New booking" : event === "changed" ? "Dates changed" : extra.by === "host" ? "Cancelled by you" : "Cancelled by guest";
+    const what = event === "booked" ? "New booking" : event === "changed" ? "Reservation changed" : extra.by === "host" ? "Cancelled by you" : "Cancelled by guest";
+    const sh = b.extras && b.extras.shuttle;
     const subject = `${what} · ${C.properties[b.property].name} · ${dates} · ${name}`;
     const lines = [
       `${what}: ${b.code}`, "",
@@ -134,6 +151,7 @@ export function createMailer({ PJ, send, from, hostEmail, publicUrl = "" }) {
       `Phone: ${b.guest.phone}`,
       b.guest.country ? `Country: ${b.guest.country}` : "",
       b.guest.arrival ? `Arrival time: ${b.guest.arrival}` : "",
+      sh ? `Shuttle: ${[sh.arrival ? `arrival pickup ${sh.arrival} on ${b.checkIn}` : "", sh.departure ? `departure drop-off ${sh.departure} on ${b.checkOut}` : ""].filter(Boolean).join("; ")}${sh.note ? ` (${sh.note})` : ""}` : "",
       b.guest.requests ? `Requests: ${b.guest.requests}` : "",
       `Language: ${b.lang === "ko" ? "Korean" : "English"}`,
       "",
@@ -147,14 +165,22 @@ export function createMailer({ PJ, send, from, hostEmail, publicUrl = "" }) {
   }
 
   /** Returns a short note for the booking's history. */
-  return async function notify(event, b, extra = {}) {
+  async function notify(event, b, extra = {}) {
     const sent = [];
     const g = guestEmail(event, b, extra);
     await send({ from, replyTo: hostEmail, ...g });
     sent.push("guest");
     if (hostEmail) { await send({ from, ...hostEmailMsg(event, b, extra) }); sent.push("host"); }
     return { sent: `Email sent (${sent.join(" and ")})` };
+  }
+  /** A guest left a review: ask the host to approve it. */
+  notify.review = async (b, r) => {
+    if (!hostEmail) return;
+    await send({ from, to: hostEmail, replyTo: b.guest.email, subject: `New review to approve · ${"★".repeat(r.rating)} · ${r.name}`,
+      text: [`${r.name}${r.from ? ` (${r.from})` : ""} stayed ${D.range(b.checkIn, b.checkOut)} (${b.code}) and left a review:`, "", `${"★".repeat(r.rating)}${"☆".repeat(5 - r.rating)}`, r.text, "",
+        publicUrl ? `Publish or hide it on the host page: ${publicUrl.replace(/\/$/, "")}/host.html` : "Publish or hide it on the host page."].join("\n") });
   };
+  return notify;
 }
 
 export const _templates = T; // for tests

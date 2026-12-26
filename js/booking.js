@@ -1,5 +1,5 @@
 (function () {
-  const { C, D, t, money, moneyKRW, moneyBoth, currency, rowLabel, extraGuestNote, translateDOM, quote, validateStay, chargeAmount, fmtCharge, PAY_METHODS, icon, chrome, staticBg, footer, esc, RangeCalendar, Bookings } = window.PJ;
+  const { C, D, t, money, moneyKRW, moneyBoth, currency, rowLabel, extraGuestNote, translateDOM, quote, validateStay, chargeAmount, fmtCharge, PAY_METHODS, icon, chrome, staticBg, footer, esc, RangeCalendar, Bookings, ShuttleForm, shuttleText, stayIcs, googleCalUrl } = window.PJ;
   chrome("booking.html");
   footer();
 
@@ -15,7 +15,7 @@
   const state = Object.assign({
     prop: "34", checkIn: null, checkOut: null,
     guests: { adults: 2, children: 0, infants: 0 },
-    guest: {}, method: "card", step: 1
+    guest: {}, method: "card", step: 1, shuttle: null
   }, saved || {});
   state.prop = C.properties[requested]?.status === "open" ? requested : "34";
   if (params.get("in")) { state.checkIn = params.get("in"); state.checkOut = params.get("out") || null; }
@@ -50,10 +50,21 @@
   $$("[data-back]").forEach((b) => b.addEventListener("click", () => { note(""); go(Number(b.dataset.back)); }));
 
   /* ---------- Step 1 ---------- */
+  let shuttle = null;
   const cal = new RangeCalendar($("#cal"), {
     property: state.prop, checkIn: state.checkIn, checkOut: state.checkOut,
-    onChange(s) { state.checkIn = s.checkIn; state.checkOut = s.checkOut; note(""); saveDraft(); renderSummary(); }
+    onChange(s) { state.checkIn = s.checkIn; state.checkOut = s.checkOut; note(""); saveDraft(); shuttle?.setDates(s.checkIn, s.checkOut); renderSummary(); }
   });
+
+  /* Shuttle (optional) */
+  const shuttleEl = $("#shuttle");
+  shuttle = C.shuttle?.enabled ? new ShuttleForm(shuttleEl, {
+    checkIn: state.checkIn, checkOut: state.checkOut,
+    onChange(ui) { state.shuttle = ui; saveDraft(); renderSummary(); }
+  }) : null;
+  if (shuttle && state.shuttle) shuttle.setState(state.shuttle);
+  if (!shuttle) shuttleEl.remove();
+  const extras = () => ({ shuttle: shuttle ? shuttle.forQuote() : null });
   // If the incoming dates are no longer valid, clear them quietly
   if (state.checkIn && state.checkOut && validateStay(state.prop, state.checkIn, state.checkOut)) { cal.clear(); }
 
@@ -85,6 +96,7 @@
     e.preventDefault();
     const err = validateStay(state.prop, state.checkIn, state.checkOut);
     if (err) return note(err);
+    if (shuttle && shuttle.validate()) return;
     note(""); go(2);
   });
 
@@ -131,7 +143,7 @@
   f3.addEventListener("change", (e) => { if (e.target.name === "method") { state.method = e.target.value; saveDraft(); renderPayment(); } });
 
   function renderPayment() {
-    const q = quote(state.prop, state.checkIn, state.checkOut, guestCount());
+    const q = quote(state.prop, state.checkIn, state.checkOut, guestCount(), extras());
     const m = PAY_METHODS.find((x) => x.id === state.method) || methods[0];
     const charge = chargeAmount(q.total, m.channel);
     const foreign = charge.currency !== "KRW";
@@ -160,7 +172,7 @@
     note("");
     $("#processing").classList.add("is-open");
     try {
-      const booking = await Bookings.create({ prop: state.prop, checkIn: state.checkIn, checkOut: state.checkOut, guests: state.guests, guest: state.guest, method: state.method });
+      const booking = await Bookings.create({ prop: state.prop, checkIn: state.checkIn, checkOut: state.checkOut, guests: state.guests, guest: state.guest, method: state.method, extras: { shuttle: shuttle ? shuttle.value() : null } });
       confirmed(booking);
     } catch (ex) {
       if (ex.status === 409) { await refreshAvailability(); }
@@ -189,38 +201,39 @@
   /* ---------- Step 4 ---------- */
   function renderConfirm(res) {
     const prop = C.properties[res.property];
-    const g = res.guests;
+    const g = res.guests, sh = res.extras && res.extras.shuttle;
+    const manageUrl = new URL(`manage.html?code=${res.code}&email=${encodeURIComponent(res.guest.email)}`, location.href).href;
+    const mail = `mailto:${C.contact.email}?subject=${encodeURIComponent(`${t("Reservation")} ${res.code}`)}`;
     $("#confirm").innerHTML = `
       <div class="confirm__mark">${icon.check}</div>
-      <h2>${t("You're staying with us")}</h2>
-      <p>${t("Thank you, {name}. Your booking at {house} is confirmed and paid. Keep this code — you'll need it with your email to manage the reservation.", { name: esc(res.guest.firstName), house: t(prop.name) })}</p>
+      <h2>${t("We can't wait to welcome you")}</h2>
+      <p>${t("Thank you, {name}. Your stay at {house} is confirmed, and we're already looking forward to opening the gate for you on {date}.", { name: esc(res.guest.firstName), house: t(prop.name), date: D.fmt(res.checkIn, { weekday: "long", month: "long", day: "numeric" }) })}</p>
+      <p>${t("We've sent a confirmation to {email} with your reservation code and a link to manage your booking. If there's anything we can do to make your stay special, just send us a message.", { email: `<b>${esc(res.guest.email)}</b>` })}</p>
       <div class="code-chip">${res.code}</div>
       <table class="details-table">
         <tr><th>${t("Check-in")}</th><td>${D.fmt(res.checkIn)} · ${t("from {time}", { time: C.checkInTime })}</td></tr>
         <tr><th>${t("Check-out")}</th><td>${D.fmt(res.checkOut)} · ${t("by {time}", { time: C.checkOutTime })}</td></tr>
         <tr><th>${t("Guests")}</th><td>${guestsText(g)}</td></tr>
+        ${sh ? `<tr><th>${t("Shuttle")}</th><td>${shuttleText(sh)}${sh.note ? `<br><span style="color:#777">${esc(sh.note)}</span>` : ""}</td></tr>` : ""}
         <tr><th>${t("Paid")}</th><td>${moneyBoth(res.payment.amount)} · ${res.payment.provider === "demo" ? t("demo payment") : t(PAY_METHODS.find((m) => m.id === res.payment.method)?.label || res.payment.method)}</td></tr>
         <tr><th>${t("Reference")}</th><td style="font-size:13px;color:#666">${esc(res.payment.transactionId)}</td></tr>
       </table>
       <div class="confirm__actions">
-        <a class="btn btn--md" href="manage.html?code=${res.code}&email=${encodeURIComponent(res.guest.email)}">${t("Manage Reservation")}</a>
-        <button type="button" class="btn btn--md btn--ghost" id="ics">${t("Add to Calendar")}</button>
+        <a class="btn btn--md" href="${esc(manageUrl)}">${t("Manage Reservation")}</a>
+        <a class="btn btn--md btn--ghost" href="${esc(mail)}">${t("Send us a message")}</a>
+      </div>
+      <div class="addcal">
+        <span class="eyebrow">${t("Add to your calendar")}</span>
+        <div class="addcal__links">
+          <a class="mini-btn" href="${esc(googleCalUrl(res, manageUrl))}" target="_blank" rel="noopener">${t("Google Calendar")}</a>
+          <button type="button" class="mini-btn" id="ics">${t("Apple / Outlook (.ics)")}</button>
+        </div>
       </div>`;
-    $("#ics").addEventListener("click", () => downloadICS(res));
-  }
-
-  function downloadICS(res) {
-    const prop = C.properties[res.property];
-    const d = (s) => s.replace(/-/g, "");
-    const ics = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Poranjae//Booking//EN", "BEGIN:VEVENT",
-      `UID:${res.code}@poranjae`, `DTSTAMP:${new Date().toISOString().replace(/[-:]/g, "").slice(0, 15)}Z`,
-      `DTSTART;VALUE=DATE:${d(res.checkIn)}`, `DTEND;VALUE=DATE:${d(res.checkOut)}`,
-      `SUMMARY:Stay at ${prop.name}`, `LOCATION:${C.contact.address}`,
-      `DESCRIPTION:Reservation ${res.code}. Check-in from ${C.checkInTime}\\, check-out by ${C.checkOutTime}.`,
-      "END:VEVENT", "END:VCALENDAR"].join("\r\n");
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(new Blob([ics], { type: "text/calendar" }));
-    a.download = `poranjae-${res.code}.ics`; a.click();
+    $("#ics").addEventListener("click", () => {
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob([stayIcs(res, { manageUrl, sequence: Math.floor(Date.now() / 1000) })], { type: "text/calendar" }));
+      a.download = `poranjae-${res.code}.ics`; a.click();
+    });
   }
 
   /* ---------- Summary ---------- */
@@ -240,7 +253,7 @@
         <div class="summary__empty">${t("Select your dates to see the total.")}<br><br>${t("From {price} / night · minimum {n} nights.", { price: `<b>${money(prop.nightly)}</b>`, n: prop.minNights })}</div>` + policy();
       return;
     }
-    const q = quote(state.prop, state.checkIn, state.checkOut, g);
+    const q = quote(state.prop, state.checkIn, state.checkOut, g, extras());
     $("#summary").innerHTML = head + `
       <p class="summary__meta">${D.range(state.checkIn, state.checkOut)} · ${nightsText(q.nights)}<br>${t(g > 1 ? "{n} guests" : "{n} guest", { n: g })}${state.guests.infants ? ` + ${t(state.guests.infants > 1 ? "{n} infants" : "{n} infant", { n: state.guests.infants })}` : ""}</p>
       <div class="summary__rows">${q.rows.map(row).join("")}</div>

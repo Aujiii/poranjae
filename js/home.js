@@ -144,8 +144,9 @@
   const rail = document.getElementById("rail");
   if (rail) {
     const stage = document.getElementById("rail-stage");
-    const pics = C.gallery || [];
-    rail.innerHTML = pics.map((p, i) => `<li class="rail__card"><a href="gallery.html#photo-${i + 1}" draggable="false">
+    const all = window.PJ.galleryPhotos(), feat = all.filter((p) => p.featured);
+    const pics = (feat.length ? feat : all).slice(0, 10);
+    rail.innerHTML = pics.map((p) => `<li class="rail__card"><a href="gallery.html#photo-${p.n}" draggable="false">
         <img src="${esc(p.src)}" alt="" loading="lazy" decoding="async" draggable="false">
         <span>${esc(t(p.caption))}</span></a></li>`).join("") +
       `<li class="rail__card rail__card--more"><a href="gallery.html" draggable="false"><span>${esc(t("View the gallery"))}</span>${icon.chevR}</a></li>`;
@@ -187,6 +188,38 @@
       if (n !== cur) { e.preventDefault(); go(n); } // a side card comes into focus first
     });
   }
+
+  /* Guest reviews from Airbnb, Google and this website. Hidden until there are some. */
+  (async () => {
+    const list = await Bookings.reviews();
+    if (!list.length) return;
+    const { reviewSummary } = window.PJ;
+    const sum = reviewSummary(list);
+    const NAME = { airbnb: "Airbnb", google: "Google", website: t("Our guests") };
+    const stars = (r) => `<span class="stars" aria-label="${t("{n} out of 5", { n: r })}">${"★".repeat(Math.round(r))}<i>${"★".repeat(5 - Math.round(r))}</i></span>`;
+    const month = (d) => { const x = /^(\d{4})-(\d{2})/.exec(d || ""); return x ? new Date(+x[1], +x[2] - 1, 1).toLocaleDateString(C.locale, { month: "long", year: "numeric" }) : ""; };
+    document.getElementById("rv-score").innerHTML = `
+      <div class="reviews__avg"><strong>${sum.average.toFixed(1)}</strong>${stars(sum.average)}<span>${t(sum.count === 1 ? "{n} review" : "{n} reviews", { n: sum.count })}</span></div>
+      <ul class="reviews__sources">${sum.sources.map((x) => `<li><b>${esc(NAME[x.source] || x.source)}</b> ${x.average.toFixed(1)} ★ <span>(${x.count})</span></li>`).join("")}</ul>`;
+    const SHOW = 6;
+    document.getElementById("rv-list").innerHTML = list.map((r, i) => `
+      <li class="review${i >= SHOW ? " is-more" : ""}"${i >= SHOW ? " hidden" : ""}>
+        <div class="review__top">${stars(r.rating)}<span class="review__src review__src--${esc(r.source)}">${esc(NAME[r.source] || r.source)}</span></div>
+        <blockquote class="review__text"${r.lang ? ` lang="${esc(r.lang)}"` : ""}>${esc(r.text)}</blockquote>
+        <p class="review__by"><b>${esc(r.name)}</b>${r.from ? ` · ${esc(r.from)}` : ""}${r.date ? `<span>${esc(month(r.date))}</span>` : ""}</p>
+      </li>`).join("");
+    const rc = C.reviews || {};
+    document.getElementById("rv-foot").innerHTML = [
+      list.length > SHOW ? `<button type="button" class="btn btn--md btn--ghost" id="rv-more">${t("Show all reviews")}</button>` : "",
+      rc.airbnbUrl ? `<a class="reviews__link" href="${esc(rc.airbnbUrl)}" target="_blank" rel="noopener">${t("Read our reviews on Airbnb")}</a>` : "",
+      rc.googleUrl ? `<a class="reviews__link" href="${esc(rc.googleUrl)}" target="_blank" rel="noopener">${t("Read our reviews on Google")}</a>` : ""
+    ].join("");
+    document.getElementById("rv-more")?.addEventListener("click", (e) => {
+      document.querySelectorAll(".review.is-more").forEach((el) => (el.hidden = false));
+      e.target.remove();
+    });
+    document.getElementById("reviews").hidden = false;
+  })().catch(() => {});
 
   /* Bottom sheet tab */
   const sheet = document.getElementById("sheet");

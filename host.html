@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600;700&family=Urbanist:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/site.css?v=20261222d">
+  <link rel="stylesheet" href="css/site.css?v=20261226a">
 </head>
 <body>
   <div class="bg" id="bg"></div>
@@ -57,15 +57,36 @@
             <div class="sync" id="sync"></div>
           </aside>
         </div>
+        <section class="card host-card host-reviews">
+          <div class="toolbar">
+            <div><h2 class="section-title" style="font-size:32px;margin:0">Reviews</h2>
+            <p class="section-sub" style="margin:6px 0 0">Guests can review their stay from Manage Reservation once it has begun. Publish the ones to show on the homepage. You can also copy in reviews from Airbnb and Google.</p></div>
+            <button class="mini-btn" type="button" id="rv-add-open">Add an Airbnb or Google review</button>
+          </div>
+          <form class="rv-add" id="rv-add" hidden novalidate>
+            <div class="field-grid">
+              <div class="field"><label>From</label><select name="source"><option value="airbnb">Airbnb</option><option value="google">Google</option><option value="website">This website</option></select></div>
+              <div class="field"><label>Rating</label><select name="rating"><option>5</option><option>4</option><option>3</option><option>2</option><option>1</option></select></div>
+              <div class="field"><label>Guest name</label><input name="name" maxlength="60" required></div>
+              <div class="field"><label>Where they're from (optional)</label><input name="from" maxlength="60"></div>
+              <div class="field"><label>Month of the review</label><input name="date" type="month"></div>
+              <div class="field"><label>Language</label><select name="lang"><option value="en">English</option><option value="ko">Korean</option></select></div>
+              <div class="field field--full"><label>Review</label><textarea name="text" maxlength="2000" required></textarea></div>
+            </div>
+            <div class="step-actions" style="justify-content:flex-start"><button class="btn btn--sm" type="submit">Add review</button><button class="mini-btn" type="button" id="rv-add-cancel">Cancel</button></div>
+          </form>
+          <div id="rv-list"></div>
+        </section>
       </div>
     </main>
   </div>
 
-  <script src="js/config.js?v=20261222d"></script>
-  <script src="js/i18n-ko.js?v=20261222d"></script>
-  <script src="js/core.js?v=20261222d"></script>
-  <script src="js/calendar.js?v=20261222d"></script>
-  <script src="js/bookings.js?v=20261222d"></script>
-  <script src="js/host.js?v=20261222d"></script>
+  <script src="js/config.js?v=20261226a"></script>
+  <script src="js/i18n-ko.js?v=20261226a"></script>
+  <script src="js/core.js?v=20261226a"></script>
+  <script src="js/calendar.js?v=20261226a"></script>
+  <script src="js/shuttle.js?v=20261226a"></script>
+  <script src="js/bookings.js?v=20261226a"></script>
+  <script src="js/host.js?v=20261226a"></script>
 </body>
 </html>

@@ -54,6 +54,11 @@ export function createApp({ service, hostToken, verifyWebhook, calendarKey = "",
     "POST /api/bookings/change": (_, b) => service.changeDates(b),
     "POST /api/bookings/details": (_, b) => service.updateDetails(b).then((booking) => ({ booking })),
     "POST /api/bookings/cancel": (_, b) => service.cancelByGuest(b),
+    "GET /api/reviews": () => ({ reviews: service.publishedReviews() }),
+    "POST /api/reviews/mine": (_, b) => ({ review: service.myReview(b) }),
+    "POST /api/reviews": (_, b) => service.submitReview(b).then((review) => ({ review })),
+    "GET /api/host/reviews": () => ({ reviews: service.hostReviews() }),
+    "POST /api/host/reviews": (_, b) => ({ reviews: service.hostReview(b) }),
     "GET /api/host/bookings": (q, b, req) => ({
       bookings: service.hostList(), blocks: service.hostBlocks(),
       calendar: {
